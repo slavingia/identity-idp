@@ -491,6 +491,8 @@ RSpec.describe AbTests do
           .and_return(true)
         allow(IdentityConfig.store).to receive(:doc_auth_passport_selfie_vendor_socure_percent)
           .and_return(25)
+        allow(IdentityConfig.store).to receive(:doc_auth_passport_selfie_vendor_incode_percent)
+          .and_return(25)
         allow(IdentityConfig.store).to receive(:doc_auth_passport_selfie_vendor_lexis_nexis_percent)
           .and_return(25)
         allow(IdentityConfig.store).to receive(
@@ -509,6 +511,8 @@ RSpec.describe AbTests do
     it_behaves_like 'an A/B test that uses user_uuid as a discriminator'
     it_behaves_like 'an A/B test with specific bucket configured',
                     :DOC_AUTH_PASSPORT_SELFIE_VENDOR, 'socure'
+    it_behaves_like 'an A/B test with specific bucket configured',
+                    :DOC_AUTH_PASSPORT_SELFIE_VENDOR, 'incode'
     it_behaves_like 'an A/B test with specific bucket configured',
                     :DOC_AUTH_PASSPORT_SELFIE_VENDOR, 'lexis_nexis'
     it_behaves_like 'an A/B test with specific bucket configured',

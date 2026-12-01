@@ -15,10 +15,11 @@ describe('incode-document-capture', () => {
     document.body.innerHTML = '';
   });
 
-  function buildPage(token = sessionToken) {
+  function buildPage(token = sessionToken, idType = 'state_id_card') {
     document.body.innerHTML = `
       <div
         id="incode-document-capture"
+        data-id-type="${idType}"
         data-api-url="${apiUrl}"
         data-session-token="${token}"
         data-update-url="${updateUrl}"
@@ -86,6 +87,28 @@ describe('incode-document-capture', () => {
     expect(backOptions.token).to.deep.equal({ token: sessionToken });
     await backOptions.onSuccess();
 
+    expect(sdkInstance.processId).to.have.been.calledOnceWithExactly({
+      token: sessionToken,
+    });
+    expect(navigate).to.have.been.calledOnceWithExactly(updateUrl);
+  });
+
+  it('captures a passport using sessionToken, processes ID, and redirects to updateUrl', async () => {
+    const { cameraContainer } = buildPage(sessionToken, 'passport');
+    const { onBoarding, sdkInstance } = createMockOnBoarding();
+    const navigate = sinon.stub();
+
+    await initialize({ onBoarding, navigate });
+
+    expect(sdkInstance.renderCamera).to.have.been.calledOnce();
+    expect(sdkInstance.renderCamera.firstCall.args[0]).to.equal('passport');
+    expect(sdkInstance.renderCamera.firstCall.args[1]).to.equal(cameraContainer);
+
+    const passportOptions = sdkInstance.renderCamera.firstCall.args[2] as IncodeCameraOptions;
+    expect(passportOptions.token).to.deep.equal({ token: sessionToken });
+    await passportOptions.onSuccess();
+
+    expect(sdkInstance.renderCamera).to.have.been.calledOnce();
     expect(sdkInstance.processId).to.have.been.calledOnceWithExactly({
       token: sessionToken,
     });

@@ -12,7 +12,7 @@ export interface IncodeSdkInstance {
   initialize?: () => Promise<void>;
   sendFingerprint?: (options: { token: string }) => Promise<unknown>;
   renderCamera: (
-    side: 'front' | 'back',
+    side: 'front' | 'back' | 'passport',
     container: HTMLElement,
     options: IncodeCameraOptions,
   ) => void;
@@ -52,7 +52,7 @@ export async function initialize({
     return;
   }
 
-  const { apiUrl = '', sessionToken = '', updateUrl = '' } = appRoot.dataset;
+  const { idType = '', apiUrl = '', sessionToken = '', updateUrl = '' } = appRoot.dataset;
   if (!sessionToken) {
     return;
   }
@@ -75,6 +75,14 @@ export async function initialize({
     await incode.processId({ token: session.token });
     navigate(updateUrl);
   };
+
+  if (idType === 'passport') {
+    incode.renderCamera('passport', cameraContainer, {
+      token: session,
+      onSuccess: completeSubmission,
+    });
+    return;
+  }
 
   incode.renderCamera('front', cameraContainer, {
     token: session,

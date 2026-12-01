@@ -87,6 +87,7 @@ module Idv
 
       def extra_view_variables(incode_session_token:)
         {
+          id_type: document_type_requested,
           incode_api_url: IdentityConfig.store.incode_api_url,
           incode_sdk_url: IdentityConfig.store.incode_sdk_url,
           incode_session_token: incode_session_token,
