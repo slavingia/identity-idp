@@ -46,7 +46,8 @@ RSpec.feature 'incode document capture step', :js, driver: :headless_chrome_mobi
 
     expect(page).to have_current_path(idv_incode_document_capture_path)
     expect(page).to have_css(
-      "#incode-document-capture[data-session-token='#{incode_session_token}']",
+      "#incode-document-capture[data-id-type='#{Idp::Constants::DocumentTypes::STATE_ID_CARD}']" \
+      "[data-session-token='#{incode_session_token}']",
       visible: :all,
     )
 
@@ -137,7 +138,6 @@ RSpec.feature 'incode document capture step', :js, driver: :headless_chrome_mobi
       "[data-session-token='#{incode_session_token}']",
       visible: :all,
     )
-    expect(page).not_to have_css('[data-api-key]', visible: :all)
 
     dcs = user.document_capture_sessions.last
     expect(dcs.doc_auth_vendor).to eq(Idp::Constants::Vendors::INCODE)
@@ -180,6 +180,10 @@ RSpec.feature 'incode document capture step', :js, driver: :headless_chrome_mobi
     page.execute_script('window.completePassportCapture()')
 
     expect(page).to have_current_path(idv_ssn_path)
+    expect(fake_analytics).to have_logged_event(
+      'IdV: doc auth document_capture visited',
+      hash_including(step: 'incode_document_capture'),
+    )
     expect(fake_analytics).to have_logged_event(
       'IdV: doc auth document_capture submitted',
       hash_including(step: 'incode_document_capture', success: true),

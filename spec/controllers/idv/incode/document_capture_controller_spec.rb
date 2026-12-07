@@ -258,7 +258,7 @@ RSpec.describe Idv::Incode::DocumentCaptureController do
         )
       end
 
-      context 'when passport is requested and stored result passes MRZ validation' do
+      context 'when passport is requested and stored result passes' do
         let(:document_type_requested) { Idp::Constants::DocumentTypes::PASSPORT }
         let(:stored_result) do
           DocumentCaptureSessionResult.new(
