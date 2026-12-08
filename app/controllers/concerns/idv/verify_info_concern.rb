@@ -322,7 +322,7 @@ module Idv
       )
 
       if (idv_session.phone_precheck_successful = phone_precheck&.dig(:success))
-        idv_session.phone_precheck_vendor = phone_precheck[:vendor_name]
+        idv_session.phone_precheck_vendor = Idv::PhoneVendor.address_verification_vendor(phone_precheck[:vendor_name])
         idv_session.phone_precheck_phone_verified = phone_precheck[:phone_verified]
       elsif idv_session.phone_precheck_successful == false &&
             idv_session.precheck_phone&.dig(:phone) &&
