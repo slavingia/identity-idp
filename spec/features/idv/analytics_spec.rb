@@ -171,7 +171,7 @@ RSpec.feature 'Analytics Regression', :js do
                             success: true,
                             timed_out: false,
                             transaction_id: 'address-mock-transaction-id-123',
-                            vendor_name: 'lexis_nexis_address',
+                            vendor_name: 'AddressMock',
                             phone_verified: true,
                           } : {},
         },
@@ -333,7 +333,7 @@ RSpec.feature 'Analytics Regression', :js do
         proofing_components: base_proofing_components
       },
       'IdV: phone confirmation vendor' => {
-        success: true, vendor: { exception: nil, vendor_name: 'lexis_nexis_address', phone_verified: true, transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: false, area_code: '202', country_code: 'US', phone_fingerprint: anything,
+        success: true, vendor: { exception: nil, vendor_name: 'AddressMock', phone_verified: true, transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: false, area_code: '202', country_code: 'US', phone_fingerprint: anything,
         proofing_components: address_proofing_components,
         idv_resolution_stepdown: boolean
       },
@@ -468,7 +468,7 @@ RSpec.feature 'Analytics Regression', :js do
         proofing_components: base_proofing_components
       },
       'IdV: phone confirmation vendor' => {
-        success: true, vendor: { exception: nil, vendor_name: 'lexis_nexis_address', phone_verified: true, transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: true, area_code: '202', country_code: 'US', phone_fingerprint: anything,
+        success: true, vendor: { exception: nil, vendor_name: 'AddressMock', phone_verified: true, transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: true, area_code: '202', country_code: 'US', phone_fingerprint: anything,
         proofing_components: address_proofing_components,
         idv_resolution_stepdown: boolean
       },
@@ -867,7 +867,7 @@ RSpec.feature 'Analytics Regression', :js do
         proofing_components: base_proofing_components
       },
       'IdV: phone confirmation vendor' => {
-        success: true, vendor: { exception: nil, vendor_name: 'lexis_nexis_address', phone_verified: true, transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: false, area_code: '202', country_code: 'US', phone_fingerprint: anything,
+        success: true, vendor: { exception: nil, vendor_name: 'AddressMock', phone_verified: true, transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: false, area_code: '202', country_code: 'US', phone_fingerprint: anything,
         proofing_components: address_proofing_components,
         idv_resolution_stepdown: boolean
       },
