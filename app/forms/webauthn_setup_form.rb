@@ -121,14 +121,18 @@ class WebauthnSetupForm
   end
 
   def valid_attestation_response?(protocol)
-    original_origin = "#{protocol}#{self.class.domain_name}"
+    expected_origins = WebauthnExpectedOrigins.new("#{protocol}#{self.class.domain_name}")
     @attestation_response = ::WebAuthn::AuthenticatorAttestationResponse.new(
       attestation_object: Base64.decode64(@attestation_object),
       client_data_json: Base64.decode64(@client_data_json),
     )
 
     begin
-      attestation_response.valid?(@challenge.pack('c*'), [original_origin])
+      attestation_response.valid?(
+        @challenge.pack('c*'),
+        expected_origins.origins,
+        **expected_origins.verification_options,
+      )
     rescue StandardError
       false
     end

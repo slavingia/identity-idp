@@ -672,6 +672,7 @@ module IdentityConfig
     config.add(:version_headers_enabled, type: :boolean)
     config.add(:voice_otp_pause_time)
     config.add(:voice_otp_speech_rate)
+    config.add(:webauthn_native_app_origins_enabled, type: :boolean)
     config.add(:weekly_auth_funnel_report_config, type: :json)
   end.freeze
   # rubocop:enable Layout/LineLength
