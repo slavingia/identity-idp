@@ -11,6 +11,7 @@ class ApplicationController < ActionController::Base
   include AbTestingConcern
   include OneAccountConcern
   include AppAttestationConcern
+  include NativeAppPageConcern
 
   # Prevent CSRF attacks by raising an exception.
   # For APIs, you may want to use :null_session instead.
