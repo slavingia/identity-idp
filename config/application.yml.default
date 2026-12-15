@@ -418,6 +418,7 @@ native_app_association_enabled: false
 native_app_attestation_allow_development: false
 native_app_attestation_android_root_certificates: '[]'
 native_app_attestation_enabled: false
+native_app_attestation_satisfies_recaptcha: false
 native_app_ios_app_ids: '[]'
 nds_look_and_feel_allowed_sp_issuers: '[]'
 new_device_alert_delay_in_minutes: 5

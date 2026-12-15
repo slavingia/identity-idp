@@ -10,6 +10,7 @@ class PasswordResetRecaptchaForm < RecaptchaForm
   private
 
   def score_threshold
+    return 0.0 if attested_app_exempt?
     IdentityConfig.store.password_reset_recaptcha_score_threshold
   end
 end
