@@ -53,6 +53,11 @@ Rails.application.routes.draw do
   # Attempts API
   get '/.well-known/ssf-configuration' => 'api/attempts/configuration#index'
 
+  # Native app association
+  get '/.well-known/apple-app-site-association' => 'native_app_association#apple',
+      format: false
+  get '/.well-known/assetlinks.json' => 'native_app_association#android', format: false
+
   # SAML secret rotation paths
   constraints(path_year: SamlEndpoint.suffixes) do
     get '/api/saml/metadata(:path_year)' => 'saml_idp#metadata', format: false, as: :api_saml_metadata
