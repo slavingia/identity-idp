@@ -36,6 +36,7 @@ Rails.application.routes.draw do
     end
 
     namespace :internal do
+      get '/app_attestation/challenge' => 'app_attestation#challenge'
       get '/sessions' => 'sessions#show'
       put '/sessions' => 'sessions#update'
 
