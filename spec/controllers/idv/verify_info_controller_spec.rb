@@ -1018,7 +1018,7 @@ RSpec.describe Idv::VerifyInfoController do
             success: true,
             errors: {},
             exception: nil,
-            vendor_name: 'test-phone-vendor',
+            vendor_name: 'socure_phonerisk',
             phone_verified: true,
           ).to_h,
           device_profiling_result: Proofing::DdpResult.new(success: true),
@@ -1050,6 +1050,12 @@ RSpec.describe Idv::VerifyInfoController do
         expect(subject.idv_session.address_verification_mechanism).to eq('phone')
         expect(subject.idv_session.phone_confirmed?).to eq(true)
         expect(subject.idv_session.user_phone_confirmation_session).to be_nil
+      end
+
+      it 'saves the phone precheck vendor as the address verification vendor' do
+        get :show
+
+        expect(subject.idv_session.phone_precheck_vendor).to eq('socure_address')
       end
     end
 
