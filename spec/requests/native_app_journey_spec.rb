@@ -551,8 +551,9 @@ RSpec.describe 'native app journey' do
 
       expect(app_page).to include('screen' => 'idv_in_person_state_id', 'script' => false)
       form = app_form(containing: 'First name')
-      dates = form['fields'].select { |field| field['mask'] == 'date' }
-      expect(dates.map { |field| field['label'] }).to eq(%w[Month Day Year Month Day Year])
+      dates = form['fields'].select { |field| %w[month day year].include?(field['mask']) }
+      expect(dates.map { |field| field['mask'] }).to eq(%w[month day year month day year])
+      expect(form['fields'].map { |field| field['mask'] }).not_to include('date')
       answers = {
         'First name' => 'Fakey',
         'Last name' => 'McFakerson',
@@ -566,9 +567,9 @@ RSpec.describe 'native app journey' do
         'Yes, I live at the address' => true,
       }
       form['fields'].each do |field|
-        next if field['mask'] != 'date'
-        field['value'] = { 'Month' => '10', 'Day' => '6' }.fetch(
-          field['label'], field['name'].include?('expiration') ? '2099' : '1938'
+        next if dates.exclude?(field)
+        field['value'] = { 'month' => '10', 'day' => '6' }.fetch(
+          field['mask'], field['name'].include?('expiration') ? '2099' : '1938'
         )
       end
       app_submit(form, answers)
@@ -685,13 +686,28 @@ RSpec.describe 'native app journey' do
         hash_including('name' => configuration.name, 'remove' => be_present),
       )
 
-      app_open(app_page['links'].find { |link| link['text'] == 'Manage' }['href'])
+      manage = app_page['links'].find { |link| link['text'] == 'Manage' }
+      expect(manage['label']).to include(configuration.name)
+      app_open(manage['href'])
       form = app_page['forms'].find { |candidate| candidate['method'] == 'delete' }
       expect(form['submits']).to match([{ 'label' => start_with('Delete'), 'primary' => false }])
       app_submit(form)
 
       expect(user.reload.auth_app_configurations).to be_empty
       expect(app_page['screen']).to eq('account')
+    end
+
+    it 'reaches the sign-in methods and deletion from the account page, and signs out' do
+      app_open('/account')
+
+      hrefs = app_page['links'].map { |link| URI(link['href']).path }
+      expect(hrefs).to include('/account/two_factor_authentication', '/account/delete')
+      form = app_page['forms'].find { |candidate| candidate['id'] == 'sign_out' }
+      expect(form['submits']).to eq([{ 'label' => t('links.sign_out'), 'primary' => false }])
+      app_submit(form, button: t('links.sign_out'))
+
+      expect(app_page['screen']).to eq('sign_in')
+      expect(app_page['forms'].map { |candidate| candidate['id'] }).not_to include('sign_out')
     end
 
     it 'gives the address that opens an authentication app on the phone' do

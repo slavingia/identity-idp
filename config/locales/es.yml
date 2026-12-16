@@ -825,7 +825,7 @@ doc_auth.passport_chip.other_ways: Usar otra forma de verificar su identificaci�
 doc_auth.passport_chip.qr_alt: Código QR que abre la aplicación de %{app_name}
 doc_auth.passport_chip.recovery_link: Escanear el chip de su pasaporte en su lugar
 doc_auth.passport_chip.scan: Escanee este código con la cámara de su teléfono para abrir la aplicación.
-doc_auth.passport_chip.suggestion.button: Escanee su chip con la aplicación de %{app_name}
+doc_auth.passport_chip.suggestion.button: Escanee su chip en la aplicación
 doc_auth.passport_chip.suggestion.heading: ¿Tiene un pasaporte estadounidense?
 doc_auth.passport_chip.suggestion.info: La aplicación de %{app_name} permite escanear el chip del pasaporte, y pronto ofrecerá más.
 doc_auth.passport_chip.suggestion.info_with_wallet: La aplicación de %{app_name} permite escanear el chip del pasaporte y usar la identificación digital de Apple Wallet, y pronto ofrecerá más.

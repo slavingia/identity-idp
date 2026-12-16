@@ -825,7 +825,7 @@ doc_auth.passport_chip.other_ways: 使用其他方式验证身份证件
 doc_auth.passport_chip.qr_alt: 用于打开 %{app_name} 应用的二维码
 doc_auth.passport_chip.recovery_link: 改为扫描护照芯片
 doc_auth.passport_chip.scan: 用手机相机扫描此二维码以打开应用。
-doc_auth.passport_chip.suggestion.button: 使用 %{app_name} 应用扫描其芯片
+doc_auth.passport_chip.suggestion.button: 在应用中扫描其芯片
 doc_auth.passport_chip.suggestion.heading: 有美国护照吗？
 doc_auth.passport_chip.suggestion.info: '%{app_name} 应用支持扫描护照芯片，更多功能即将推出。'
 doc_auth.passport_chip.suggestion.info_with_wallet: '%{app_name} 应用支持扫描护照芯片和 Apple 钱包中的数字身份证件，更多功能即将推出。'

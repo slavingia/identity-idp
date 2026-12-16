@@ -814,7 +814,7 @@ doc_auth.passport_chip.other_ways: Use a different way to verify your ID
 doc_auth.passport_chip.qr_alt: QR code that opens the %{app_name} app
 doc_auth.passport_chip.recovery_link: Scan your passport’s chip instead
 doc_auth.passport_chip.scan: Scan this code with your phone’s camera to open the app.
-doc_auth.passport_chip.suggestion.button: Scan its chip with the %{app_name} app
+doc_auth.passport_chip.suggestion.button: Scan its chip in the app
 doc_auth.passport_chip.suggestion.heading: Have a U.S. passport?
 doc_auth.passport_chip.suggestion.info: The %{app_name} app supports passport chip scanning, with more coming soon.
 doc_auth.passport_chip.suggestion.info_with_wallet: The %{app_name} app supports passport chip scanning, Digital ID in Apple Wallet, and more coming soon.
