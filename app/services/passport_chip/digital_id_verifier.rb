@@ -9,7 +9,6 @@ module PassportChip
     FORMATS = {
       'apple_identity_document' => 'PassportChip::DigitalIdVerifiers::AppleIdentityDocument',
       'openid4vp_dc_api' => 'PassportChip::DigitalIdVerifiers::Openid4vpDcApi',
-      'samsung_wallet_rp' => 'PassportChip::DigitalIdVerifiers::SamsungWalletRp',
     }.freeze
 
     Result = Struct.new(:success, :doc_type, :elements, :error, :missing, keyword_init: true) do

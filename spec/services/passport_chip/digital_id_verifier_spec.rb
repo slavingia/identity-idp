@@ -13,7 +13,7 @@ RSpec.describe PassportChip::DigitalIdVerifier do
   describe '.for' do
     it 'finds a verifier for each format' do
       expect(described_class.formats).to eq(
-        %w[apple_identity_document openid4vp_dc_api samsung_wallet_rp],
+        %w[apple_identity_document openid4vp_dc_api],
       )
       expect(described_class.formats.map { |format| described_class.for(format) }).to all(
         be < PassportChip::DigitalIdVerifiers::Base,
@@ -22,6 +22,7 @@ RSpec.describe PassportChip::DigitalIdVerifier do
 
     it 'finds nothing for a format it does not know' do
       expect(described_class.for('harness')).to be_nil
+      expect(described_class.for('samsung_wallet_rp')).to be_nil
       expect(described_class.for(nil)).to be_nil
     end
   end
