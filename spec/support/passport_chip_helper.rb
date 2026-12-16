@@ -155,4 +155,49 @@ module PassportChipHelper
       ).to_der,
     )
   end
+
+  def passport_data_group_15(key)
+    spki = key.public_to_der
+    "\x6F".b + passport_der_length(spki.bytesize) + spki
+  end
+
+  def passport_data_group_14(active_authentication_algorithm)
+    infos = OpenSSL::ASN1::Set.new(
+      [
+        OpenSSL::ASN1::Sequence.new(
+          [
+            OpenSSL::ASN1::ObjectId.new('2.23.136.1.1.5'),
+            OpenSSL::ASN1::Integer.new(1),
+            OpenSSL::ASN1::ObjectId.new(active_authentication_algorithm),
+          ],
+        ),
+      ],
+    ).to_der
+    "\x6E".b + passport_der_length(infos.bytesize) + infos
+  end
+
+  def passport_der_length(length)
+    return [length].pack('C') if length < 0x80
+    bytes = [length].pack('N').sub(/\A\x00+/n, '')
+    [0x80 | bytes.bytesize].pack('C') + bytes
+  end
+
+  # r followed by s, each as long as the curve's order (BSI TR-03111).
+  def passport_plain_ecdsa(key, data, digest)
+    size = (key.group.order.num_bits + 7) / 8
+    r, s = OpenSSL::ASN1.decode(key.dsa_sign_asn1(OpenSSL::Digest.digest(digest, data))).value
+    [r, s].map { |part| part.value.to_s(2).rjust(size, "\x00".b) }.join
+  end
+
+  # ISO/IEC 9796-2 scheme 1 with partial recovery, as a chip answers
+  # INTERNAL AUTHENTICATE: 6A, the chip's random part, the hash of that part
+  # and the challenge, and a trailer.
+  def passport_iso9796_signature(key, challenge, trailer: :sha256)
+    name, tail = trailer == :sha1 ? ['SHA1', "\xBC".b] : ['SHA256', "\x34\xCC".b]
+    size = (key.n.num_bits + 7) / 8
+    length = OpenSSL::Digest.new(name).digest_length
+    m1 = SecureRandom.random_bytes(size - 1 - length - tail.bytesize)
+    representative = "\x6A".b + m1 + OpenSSL::Digest.digest(name, m1 + challenge) + tail
+    OpenSSL::BN.new(representative, 2).mod_exp(key.d, key.n).to_s(2).rjust(size, "\x00".b)
+  end
 end
