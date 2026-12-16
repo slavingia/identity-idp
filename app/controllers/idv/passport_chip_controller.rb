@@ -8,13 +8,15 @@ module Idv
     include RenderConditionConcern
     include Idv::AvailabilityConcern
     include IdvStepConcern
+    include Idv::ReplaceCaptureSessionConcern
 
     check_or_render_not_found -> { FeatureManagement.passport_chip_in_app_enabled? }
     before_action :confirm_document_capture_session
 
     def show
+      replace_document_capture_session(document_capture_session) if document_capture_session.cancelled_at
       document_capture_session.request_passport_book!
-      document_capture_session.update!(requested_at: Time.zone.now, cancelled_at: nil)
+      document_capture_session.update!(requested_at: Time.zone.now)
       idv_session.flow_path = 'hybrid'
       analytics.idv_passport_chip_visited(app_link: false)
 
@@ -24,11 +26,11 @@ module Idv
 
     # Leaves the hand-off for the choice of ID. Showing this page put the
     # session on the path that waits for a phone, and the choice is only shown
-    # off that path, so this puts it back and withdraws the link.
+    # off that path, so this puts it back. The link that was shown is
+    # withdrawn for good: its capture session stays cancelled and a new one
+    # takes its place.
     def destroy
-      document_capture_session.update!(
-        cancelled_at: Time.zone.now, passport_status: nil, document_type_requested: nil,
-      )
+      replace_document_capture_session(document_capture_session)
       idv_session.flow_path = 'standard'
       analytics.idv_passport_chip_left
 
