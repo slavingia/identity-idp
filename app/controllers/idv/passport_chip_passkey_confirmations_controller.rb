@@ -11,7 +11,7 @@ module Idv
     include MfaSetupConcern
 
     check_or_render_not_found -> do
-      IdentityConfig.store.passport_chip_in_app_enabled &&
+      FeatureManagement.passport_chip_in_app_enabled? &&
         IdentityConfig.store.passport_chip_passkey_enabled
     end
 

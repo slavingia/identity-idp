@@ -14,6 +14,7 @@ RSpec.describe Idv::PassportChipPasskeysController do
     stub_analytics
     allow(IdentityConfig.store).to receive_messages(
       passport_chip_in_app_enabled: true,
+      native_app_attestation_enabled: true,
       passport_chip_passkey_enabled: true,
     )
     allow(controller).to receive(:app_attested?).and_return(attested)

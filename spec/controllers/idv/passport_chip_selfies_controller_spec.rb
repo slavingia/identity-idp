@@ -18,6 +18,7 @@ RSpec.describe Idv::PassportChipSelfiesController do
     stub_analytics
     allow(IdentityConfig.store).to receive_messages(
       passport_chip_in_app_enabled: true,
+      native_app_attestation_enabled: true,
       passport_chip_portrait_requested: true,
       face_match_liveness_required: liveness_required,
     )

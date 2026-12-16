@@ -14,7 +14,7 @@ module Idv
     MAX_IMAGE_BYTES = 4.megabytes
 
     check_or_render_not_found -> do
-      IdentityConfig.store.passport_chip_in_app_enabled &&
+      FeatureManagement.passport_chip_in_app_enabled? &&
         IdentityConfig.store.passport_chip_portrait_requested
     end
 
