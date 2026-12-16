@@ -431,6 +431,50 @@ RSpec.describe NativeAppPage do
     end
   end
 
+  context 'with navigation beside the main content and links that read the same' do
+    subject(:page) do
+      described_class.new(
+        html:, controller_path:, path:, csrf_token: 'token', host: 'secure.example.gov',
+        extra_forms: [{ id: 'sign_out', action: '/logout', method: 'delete' }]
+      ).as_json
+    end
+
+    let(:controller_path) { 'accounts' }
+    let(:html) do
+      <<~HTML
+        <body><nav><a href="/account/delete">Delete account</a></nav>
+          <main>
+            <a href="/manage/phone/1"><span aria-hidden="true">Manage</span>
+              <span class="usa-sr-only">Manage: +1 202-555-0100</span></a>
+            <a href="/manage/phone/2" aria-label="Manage the second phone">Manage</a>
+            <form action="/x" method="post">
+              <input type="text" name="dob[month]"><input type="text" name="dob[day]">
+              <input type="text" name="dob[year]"><input type="text" name="user[dob]">
+            </form>
+          </main></body>
+      HTML
+    end
+
+    it 'has the navigation, what each link is for, the form it is given, and each date part' do
+      expect(page[:links]).to eq(
+        [
+          { text: 'Manage',
+            label: 'Manage: +1 202-555-0100',
+            href: '/manage/phone/1',
+            external: false },
+          { text: 'Manage',
+            label: 'Manage the second phone',
+            href: '/manage/phone/2',
+            external: false },
+          { text: 'Delete account', href: '/account/delete', external: false },
+        ],
+      )
+      expect(page[:forms].last).to eq(id: 'sign_out', action: '/logout', method: 'delete')
+      expect(page[:forms].first[:fields].map { |field| field[:mask] })
+        .to eq(%w[month day year date])
+    end
+  end
+
   context 'with a page that is not mapped' do
     let(:controller_path) { 'pages' }
     let(:html) { '<h1>Something else</h1>' }

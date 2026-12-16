@@ -38,7 +38,21 @@ module NativeAppClientHelper
     unknown = fields.map { |field| field['type'] }.uniq - NativeAppPage::FIELD_TYPES
     found << "field type #{unknown.join(', ')}" if unknown.any?
     found << 'form without a button' if page['forms'].any? { |form| form['submits'].empty? }
+    found << 'signed in with no way to sign out' if app_signed_in_without_sign_out?(page)
+    found << 'account page with no way to the sign-in methods' if app_account_cut_off?(page)
     found.join('; ').presence
+  end
+
+  def app_signed_in_without_sign_out?(page)
+    page['data']['email'].present? && page['forms'].none? do |form|
+      form['id'] == 'sign_out' && form['method'] == 'delete'
+    end
+  end
+
+  def app_account_cut_off?(page)
+    return false if page['screen'] != 'account'
+    hrefs = page['links'].map { |link| link['href'].sub(%r{\Ahttps?://[^/]+}, '') }
+    !hrefs.include?('/account/two_factor_authentication') || !hrefs.include?('/account/delete')
   end
 
   def app_form(containing: nil, action: nil, button: nil)
