@@ -1,0 +1,30 @@
+# frozen_string_literal: true
+
+module FaceMatch
+  # What a comparison of a reference portrait with a live capture found.
+  # `live` is nil when the adapter does not judge liveness at all, which is
+  # different from judging that the capture was not live.
+  Result = Struct.new(
+    :match, :live, :score, :threshold, :vendor, :model, :version, :error,
+    keyword_init: true,
+  ) do
+    # The decision: the faces match, and the capture was judged live unless
+    # liveness is not required.
+    def passed?(liveness_required: true)
+      return false if error.present? || match != true
+      liveness_required ? live == true : live != false
+    end
+
+    # The reason a comparison did not pass, as the client is told.
+    def failure(liveness_required: true)
+      return nil if passed?(liveness_required:)
+      return :selfie_unavailable if error.present?
+      return :selfie_no_match if match != true
+      live == false ? :selfie_not_live : :selfie_liveness_unavailable
+    end
+
+    def to_log
+      to_h.slice(:match, :live, :score, :threshold, :vendor, :model, :version, :error)
+    end
+  end
+end
