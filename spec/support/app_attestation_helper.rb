@@ -36,7 +36,7 @@ module AppAttestationHelper
   )
     certificate = OpenSSL::X509::Certificate.new
     certificate.version = 2
-    certificate.serial = SecureRandom.random_number(2**64)
+    certificate.serial = SecureRandom.random_number(2 ** 64)
     certificate.subject = OpenSSL::X509::Name.parse("/CN=#{subject}")
     certificate.issuer = issuer_certificate&.subject || certificate.subject
     certificate.public_key = key

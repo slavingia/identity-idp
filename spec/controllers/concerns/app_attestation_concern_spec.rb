@@ -42,7 +42,6 @@ RSpec.describe AppAttestationConcern, type: :controller do
         success: true,
         platform: 'ios',
         enrolled: true,
-        error: nil,
       )
     end
 
