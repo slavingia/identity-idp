@@ -61,7 +61,7 @@ module Idv
       )
 
       if failure
-        render json: { verified: false, error: failure }, status: :unprocessable_entity
+        render json: { verified: false, error: failure }, status: :unprocessable_content
       else
         render json: { verified: true }
       end

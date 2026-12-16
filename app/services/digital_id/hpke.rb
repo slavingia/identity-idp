@@ -10,8 +10,8 @@ module DigitalId
     KEM_ID = 0x0010
     KDF_ID = 0x0001
     AEAD_ID = 0x0001
-    KEM_SUITE = 'KEM'.b + [KEM_ID].pack('n')
-    HPKE_SUITE = 'HPKE'.b + [KEM_ID, KDF_ID, AEAD_ID].pack('nnn')
+    KEM_SUITE = ('KEM'.b + [KEM_ID].pack('n')).freeze
+    HPKE_SUITE = ('HPKE'.b + [KEM_ID, KDF_ID, AEAD_ID].pack('nnn')).freeze
     CURVE = 'prime256v1'
     HASH_LENGTH = 32
     KEY_LENGTH = 16

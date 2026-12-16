@@ -7,7 +7,7 @@ module DigitalIdHelper
                              not_before: 1.day.ago, not_after: 1.year.from_now)
     certificate = OpenSSL::X509::Certificate.new
     certificate.version = 2
-    certificate.serial = SecureRandom.random_number(2**64)
+    certificate.serial = SecureRandom.random_number(2 ** 64)
     certificate.subject = OpenSSL::X509::Name.parse(subject)
     certificate.issuer = issuer ? issuer.subject : certificate.subject
     certificate.public_key = key
@@ -132,14 +132,16 @@ module DigitalIdHelper
   def digital_id_jwe(plaintext, recipient_key, enc: 'A128GCM', apv: nil)
     ephemeral = OpenSSL::PKey::EC.generate(CURVE)
     header = {
-      'alg' => 'ECDH-ES', 'enc' => enc, 'kid' => '1',
-      'epk' => DigitalId::Jose.public_jwk(ephemeral)
+      'alg' => 'ECDH-ES',
+      'enc' => enc,
+      'kid' => '1',
+      'epk' => DigitalId::Jose.public_jwk(ephemeral),
     }
     header['apv'] = DigitalId::Jose.encode64(apv) if apv
     protected_header = DigitalId::Jose.encode64(JSON.generate(header))
     length = DigitalId::Jose::ENCRYPTIONS.fetch(enc)
     key = DigitalId::Jose.concat_kdf(
-      ephemeral.dh_compute_key(recipient_key.public_key), header, length,
+      ephemeral.dh_compute_key(recipient_key.public_key), header, length
     )
     cipher = OpenSSL::Cipher.new("aes-#{length * 8}-gcm").encrypt
     cipher.key = key
@@ -202,8 +204,10 @@ module DigitalIdHelper
       CBOR.encode(
         'algorithm' => 'APPLE-HPKE-v1',
         'params' => {
-          'mode' => 0, 'pkEm' => enc, 'pkRHash' => public_key_hash,
-          'infoHash' => OpenSSL::Digest::SHA256.digest(info)
+          'mode' => 0,
+          'pkEm' => enc,
+          'pkRHash' => public_key_hash,
+          'infoHash' => OpenSSL::Digest::SHA256.digest(info),
         },
         'data' => data,
       ),

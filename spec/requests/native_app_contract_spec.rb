@@ -231,6 +231,7 @@ RSpec.describe 'native app contract' do
 
     before do
       allow(IdentityConfig.store).to receive(:digital_id_in_app_enabled).and_return(true)
+      allow(IdentityConfig.store).to receive(:native_app_attestation_enabled).and_return(true)
     end
 
     it 'issues a nonce and says which formats it can check, none by default' do

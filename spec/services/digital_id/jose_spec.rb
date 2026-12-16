@@ -9,10 +9,13 @@ RSpec.describe DigitalId::Jose do
     # The example key and thumbprint of OpenID4VP 1.0 appendix B.2.6.2
     it 'matches the example in OpenID4VP' do
       jwk = {
-        'kty' => 'EC', 'crv' => 'P-256',
+        'kty' => 'EC',
+        'crv' => 'P-256',
         'x' => 'DxiH5Q4Yx3UrukE2lWCErq8N8bqC9CHLLrAwLz5BmE0',
         'y' => 'XtLM4-3h5o3HUH0MHVJV0kyq0iBlrBwlh8qEDMZ4-Pc',
-        'use' => 'enc', 'alg' => 'ECDH-ES', 'kid' => '1'
+        'use' => 'enc',
+        'alg' => 'ECDH-ES',
+        'kid' => '1',
       }
 
       expect(described_class.thumbprint(jwk).unpack1('H*')).to eq(

@@ -47,4 +47,17 @@ RSpec.describe DigitalId::SessionTranscript do
       expect(CBOR.decode(CBOR.encode(transcript))[2][1].encoding).to eq(Encoding::BINARY)
     end
   end
+  it 'writes an origin as text whatever encoding the string carries' do
+    marked_as_bytes = 'https://example.com'.b
+
+    expect(described_class.iso_dcapi(encryption_info: 'abc', origin: marked_as_bytes))
+      .to eq(described_class.iso_dcapi(encryption_info: 'abc', origin: 'https://example.com'))
+    expect(
+      described_class.openid4vp_dcapi(origin: marked_as_bytes, nonce: 'n'.b, jwk_thumbprint: nil),
+    ).to eq(
+      described_class.openid4vp_dcapi(
+        origin: 'https://example.com', nonce: 'n', jwk_thumbprint: nil,
+      ),
+    )
+  end
 end

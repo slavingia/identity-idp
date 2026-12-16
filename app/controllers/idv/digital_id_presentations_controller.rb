@@ -37,8 +37,9 @@ module Idv
       render json: {
         nonce: wallet_request.nonce,
         expires_in: DigitalId::Request::VALID_FOR.to_i,
+        account: account_hint,
         digital_id: offers(wallet_request, formats),
-      }
+      }.compact
     end
 
     def create
@@ -55,13 +56,21 @@ module Idv
       )
 
       if failure
-        render json: { verified: false, error: failure }, status: :unprocessable_entity
+        render json: { verified: false, error: failure }, status: :unprocessable_content
       else
         render json: { verified: true }
       end
     end
 
     private
+
+    # A hint of whose account the ID is for, so that a person sent a link by
+    # someone else can see that it is not theirs before presenting their ID.
+    def account_hint
+      return if !IdentityConfig.store.passport_chip_account_hint_enabled
+      email = document_capture_session.user.last_sign_in_email_address&.email
+      EmailMasker.mask(email) if email.present?
+    end
 
     def offers(wallet_request, formats)
       formats.index_with do |format|

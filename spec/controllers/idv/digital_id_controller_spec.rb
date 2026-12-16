@@ -2,6 +2,7 @@ require 'rails_helper'
 
 RSpec.describe Idv::DigitalIdController do
   include DigitalIdHelper
+  include FlowPolicyHelper
 
   let(:user) { create(:user) }
   let(:enabled) { true }
@@ -64,7 +65,7 @@ RSpec.describe Idv::DigitalIdController do
 
   describe '#create' do
     let(:wallet_request) { DigitalId::Request.generate }
-    let(:origin) { 'http://test.host' }
+    let(:origin) { "http://#{IdentityConfig.store.domain_name}" }
     let(:wallet_response) { digital_id_iso_mdoc_response(request: wallet_request, origin:) }
 
     before do
@@ -118,8 +119,8 @@ RSpec.describe Idv::DigitalIdController do
         post :create, params: wallet_response, as: :json
 
         expect(JSON.parse(response.body)).to eq(
-        'verified' => false, 'error' => 'digital_id_request',
-      )
+          'verified' => false, 'error' => 'digital_id_request',
+        )
       end
     end
   end

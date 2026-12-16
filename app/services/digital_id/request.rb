@@ -8,7 +8,7 @@ module DigitalId
   class Request
     CURVE = 'prime256v1'
     KEY_ID = '1'
-    VALID_FOR = 5.minutes
+    VALID_FOR = 5.minutes.freeze
 
     attr_reader :nonce, :encryption_key
 

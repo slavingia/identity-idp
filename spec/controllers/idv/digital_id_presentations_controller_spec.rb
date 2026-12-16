@@ -25,6 +25,7 @@ RSpec.describe Idv::DigitalIdPresentationsController do
     stub_analytics
     allow(IdentityConfig.store).to receive_messages(
       digital_id_in_app_enabled: enabled,
+      native_app_attestation_enabled: true,
       digital_id_trusted_issuers: digital_id_trusted_issuers,
       digital_id_openid4vp_certificate: reader_certificate.to_pem,
       digital_id_openid4vp_private_key: reader_key.to_pem,
@@ -52,6 +53,18 @@ RSpec.describe Idv::DigitalIdPresentationsController do
       expect(payload['nonce']).to eq(body['nonce'])
       expect(payload['expected_origins']).to include(origin)
       expect(body['digital_id']).not_to have_key('apple_identity_document')
+    end
+
+    it 'hints at the account when configured to' do
+      allow(IdentityConfig.store).to receive(:passport_chip_account_hint_enabled).and_return(true)
+
+      expect(JSON.parse(response.body)['account']).to eq(
+        EmailMasker.mask(user.last_sign_in_email_address.email),
+      )
+    end
+
+    it 'does not hint at the account by default' do
+      expect(JSON.parse(response.body)).not_to have_key('account')
     end
 
     context 'when no issuer is trusted' do
