@@ -567,6 +567,15 @@ doc_auth.buttons.take_or_upload_picture_html: '<lg-take-photo>拍照</lg-take-ph
 doc_auth.buttons.take_picture: 拍照
 doc_auth.buttons.take_picture_retry: 重新拍照
 doc_auth.buttons.upload_picture: 上传照片
+doc_auth.digital_id.app_heading: 或在手机上使用 %{app_name} 应用程序
+doc_auth.digital_id.button: 使用数字钱包中的身份证件
+doc_auth.digital_id.choose_link: 改用手机数字钱包中的身份证件
+doc_auth.digital_id.failed: 我们无法验证你钱包中的身份证件。请重试，或使用其他方式验证你的身份证件。
+doc_auth.digital_id.get_app_heading: 获取 %{app_name} 应用程序以使用数字钱包中的身份证件
+doc_auth.digital_id.get_app_info: 该应用程序向你手机的钱包请求你的身份证件，并将结果发送回你开始操作的浏览器。请安装应用程序，然后再次打开此链接。
+doc_auth.digital_id.heading: 使用数字钱包中的身份证件进行验证
+doc_auth.digital_id.info: 如果你已将身份证件添加到手机钱包中，可以分享该证件，而无需为身份证件拍照。你的手机会征求你的许可，并显示将分享的内容。
+doc_auth.digital_id.unavailable: 此选项目前不可用。
 doc_auth.errors.alerts.address_check: 我们读取不到你身份证件上的地址。尝试重拍。
 doc_auth.errors.alerts.barcode_content_check: 我们读取不到你身份证件背面的条形码。可能是条形码有问题，也可能是条形码类型很新，我们还不认识。如果你有别的身份证件， 请使用。
 doc_auth.errors.alerts.barcode_read_check: 我们读取不到你身份证件背面的条形码尝试重拍一张照片。

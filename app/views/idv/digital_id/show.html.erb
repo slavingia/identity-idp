@@ -1,0 +1,57 @@
+<% self.title = t('doc_auth.digital_id.heading') %>
+
+<%= render PageHeadingComponent.new.with_content(t('doc_auth.digital_id.heading')) %>
+
+<p><%= t('doc_auth.digital_id.info') %></p>
+
+<% if @web_formats.present? %>
+  <div class="js-digital-id display-none" data-request-url="<%= idv_digital_id_request_path %>" data-submit-url="<%= idv_digital_id_path %>">
+    <button type="button" class="usa-button usa-button--big usa-button--wide js-digital-id-button">
+      <%= t('doc_auth.digital_id.button') %>
+    </button>
+    <%= render AlertComponent.new(type: :error, class: 'margin-top-2 display-none js-digital-id-error') do %>
+      <%= t('doc_auth.digital_id.failed') %>
+    <% end %>
+  </div>
+<% end %>
+
+<% if @app_link.present? %>
+  <h2 class="margin-top-4"><%= t('doc_auth.digital_id.app_heading', app_name: APP_NAME) %></h2>
+  <p class="display-none tablet:display-block"><%= t('doc_auth.passport_chip.scan') %></p>
+  <%= image_tag @qr_code, width: 240, height: 240, alt: t('doc_auth.passport_chip.qr_alt', app_name: APP_NAME), class: 'display-none tablet:display-block' %>
+  <p class="margin-top-2">
+    <%= link_to t('doc_auth.passport_chip.app_link', app_name: APP_NAME), @app_link, class: 'usa-button usa-button--outline usa-button--wide tablet:display-none' %>
+  </p>
+  <%= render 'idv/passport_chip/store_links' %>
+<% end %>
+
+<% if @web_formats.blank? && @app_link.blank? %>
+  <%= render AlertComponent.new(type: :info, class: 'margin-top-4') do %>
+    <%= t('doc_auth.digital_id.unavailable') %>
+  <% end %>
+<% end %>
+
+<div class="margin-top-4">
+  <%= button_to(
+        idv_link_sent_url,
+        method: :put,
+        class: 'usa-button usa-button--outline usa-button--wide',
+        form_class: 'link-sent-continue-button-form js-digital-id-continue',
+      ) { t('forms.buttons.continue') } %>
+</div>
+
+<p class="margin-top-4">
+  <%= link_to t('doc_auth.passport_chip.other_ways'), idv_choose_id_type_path %>
+</p>
+
+<% if @web_formats.present? %>
+  <%= javascript_packs_tag_once 'digital-id' %>
+<% end %>
+<% if @app_link.present? && FeatureManagement.doc_capture_polling_enabled? %>
+  <%= content_tag 'script', '', data: {
+        status_endpoint: idv_link_sent_poll_url,
+      } %>
+  <%= javascript_packs_tag_once 'doc-capture-polling' %>
+<% end %>
+
+<%= render 'idv/doc_auth/cancel', step: 'digital_id' %>

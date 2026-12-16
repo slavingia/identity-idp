@@ -48,6 +48,7 @@ module Idv
         idv_session.pii_from_doc = stored_result.pii_from_doc
         idv_session.aamva_verified_attributes = stored_result.aamva_verified_attributes
         idv_session.selfie_check_performed = stored_result.selfie_check_passed?
+        idv_session.digital_id_facial_match = digital_id_satisfies_facial_match?
         idv_session.source_check_vendor = stored_result.source_check_vendor
       end
 
@@ -61,8 +62,22 @@ module Idv
 
     def selfie_requirement_met?
       !resolved_authn_context_result.facial_match? ||
-        mdl_received? ||
+        (mdl_received? && !digital_id_received?) ||
+        digital_id_satisfies_facial_match? ||
         stored_result.selfie_check_passed?
+    end
+
+    # A result that this server verified from a phone's wallet, as opposed to
+    # one a document vendor returned.
+    def digital_id_received?
+      stored_result&.digital_id.present?
+    end
+
+    # Whether a verified wallet ID stands in for the selfie is a policy
+    # decision, so it is a setting that is off unless someone turns it on.
+    def digital_id_satisfies_facial_match?
+      digital_id_received? && stored_result.success? &&
+        IdentityConfig.store.digital_id_satisfies_facial_match
     end
 
     def mrz_requirement_met?
@@ -178,6 +193,8 @@ module Idv
           .include?(document_type_received)
       when Idp::Constants::DocumentTypes::MDL
         mdl_received?
+      when Idp::Constants::DocumentTypes::WALLET_ID
+        digital_id_received?
       else
         false
       end

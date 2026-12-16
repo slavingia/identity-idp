@@ -84,6 +84,8 @@ Rails.application.routes.draw do
 
   post '/api/service_provider' => 'service_provider#update'
   post '/api/verify/images' => 'idv/image_uploads#create'
+  get '/api/verify/digital_id' => 'idv/digital_id_presentations#show'
+  post '/api/verify/digital_id' => 'idv/digital_id_presentations#create'
   get '/api/verify/passport_chip' => 'idv/passport_chip_reads#show'
   post '/api/verify/passport_chip' => 'idv/passport_chip_reads#create'
   post '/api/logger' => 'frontend_log#create'
@@ -492,6 +494,11 @@ Rails.application.routes.draw do
       put '/hybrid_handoff' => 'hybrid_handoff#update'
       get '/choose_id_type' => 'choose_id_type#show'
       put '/choose_id_type' => 'choose_id_type#update'
+      get '/digital_id' => 'digital_id_app#show',
+          constraints: ->(request) { request.params['document-capture-session'].present? }
+      get '/digital_id' => 'digital_id#show'
+      post '/digital_id/request' => 'digital_id#new'
+      post '/digital_id' => 'digital_id#create'
       get '/passport_chip' => 'passport_chip_app#show',
           constraints: ->(request) { request.params['document-capture-session'].present? }
       get '/passport_chip' => 'passport_chip#show'

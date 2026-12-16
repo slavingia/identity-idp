@@ -1541,6 +1541,56 @@ module AnalyticsEvents
     )
   end
 
+  # @param ["web","app"] source Whether a browser or the native app will ask the wallet
+  # @param [Array<String>] formats The presentation formats offered
+  # A request for a digital ID from a phone's wallet was issued
+  def idv_digital_id_requested(source:, formats:, **extra)
+    track_event(:idv_digital_id_requested, source:, formats:, **extra)
+  end
+
+  # @param [Boolean] success Whether the presentation was verified and stored
+  # @param [Symbol, nil] error Which check refused it
+  # @param ["web","app"] source Whether a browser or the native app asked the wallet
+  # @param [String, nil] format The presentation format
+  # @param [String, nil] doc_type The document type presented
+  # @param [String, nil] issuer The subject of the trusted issuer certificate
+  # @param [Boolean, nil] attested Whether the request carried a verified app attestation
+  # @param [Boolean] satisfies_facial_match Whether it was let stand in for the selfie
+  # @param [Integer, nil] submit_attempts Attempts counted against the document rate limit
+  # A digital ID from a phone's wallet was submitted
+  def idv_digital_id_submitted(
+    success:,
+    source:,
+    error: nil,
+    format: nil,
+    doc_type: nil,
+    issuer: nil,
+    attested: nil,
+    satisfies_facial_match: false,
+    submit_attempts: nil,
+    **extra
+  )
+    track_event(
+      :idv_digital_id_submitted,
+      success:,
+      source:,
+      error:,
+      format:,
+      doc_type:,
+      issuer:,
+      attested:,
+      satisfies_facial_match:,
+      submit_attempts:,
+      **extra,
+    )
+  end
+
+  # @param [Boolean] app_link Whether the page was reached from the link the app claims
+  # The page that offers to verify with a digital ID was visited
+  def idv_digital_id_visited(app_link:, **extra)
+    track_event(:idv_digital_id_visited, app_link:, **extra)
+  end
+
   # @param [String] step_name
   # @param [Integer] remaining_submit_attempts (previously called "remaining_attempts")
   # The user was sent to a warning page during the IDV flow
@@ -4872,14 +4922,6 @@ module AnalyticsEvents
   # Tracks when user reaches verify errors due to being rejected due to fraud
   def idv_not_verified_visited(**extra)
     track_event('IdV: Not verified visited', **extra)
-  end
-
-  # @param [Boolean] success Whether the presentation verified and named the passport's holder
-  # @param [Symbol, nil] error Which check refused it
-  # @param [String, nil] format The presentation format the app named
-  # A native app submitted a digital ID to tie a person to a passport chip read
-  def idv_passport_chip_digital_id_submitted(success:, error: nil, format: nil, **extra)
-    track_event(:idv_passport_chip_digital_id_submitted, success:, error:, format:, **extra)
   end
 
   # A native app asked for a nonce to read a passport chip for a capture session

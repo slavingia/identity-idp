@@ -556,6 +556,15 @@ doc_auth.buttons.take_or_upload_picture_html: '<lg-take-photo>Take photo</lg-tak
 doc_auth.buttons.take_picture: Take photo
 doc_auth.buttons.take_picture_retry: Retake photo
 doc_auth.buttons.upload_picture: Upload photo
+doc_auth.digital_id.app_heading: Or use the %{app_name} app on your phone
+doc_auth.digital_id.button: Use an ID from your digital wallet
+doc_auth.digital_id.choose_link: Use an ID from your phone’s digital wallet instead
+doc_auth.digital_id.failed: We could not verify an ID from your wallet. Try again, or use a different way to verify your ID.
+doc_auth.digital_id.get_app_heading: Get the %{app_name} app to use an ID from your digital wallet
+doc_auth.digital_id.get_app_info: The app asks your phone’s wallet for your ID and sends the result back to the browser where you started. Install the app, then open this link again.
+doc_auth.digital_id.heading: Verify with an ID from your digital wallet
+doc_auth.digital_id.info: If you have added an ID to the wallet on your phone, you can share it instead of taking photos of your ID. Your phone asks for your permission and shows what will be shared.
+doc_auth.digital_id.unavailable: This option is not available right now.
 doc_auth.errors.alerts.address_check: We couldn’t read the address on your ID. Try taking new pictures.
 doc_auth.errors.alerts.barcode_content_check: We couldn’t read the barcode on the back of your ID. It could be because of a problem with the barcode, or the barcode is a new type that we don’t recognize yet. Use another ID if you have one.
 doc_auth.errors.alerts.barcode_read_check: We couldn’t read the barcode on the back of your ID. Try taking a new picture.

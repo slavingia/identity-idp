@@ -169,6 +169,12 @@
   <%= f.submit t('forms.buttons.continue'), class: 'margin-bottom-2' %>
 <% end %>
 
+<% if local_assigns[:digital_id_url].present? %>
+  <p class="margin-top-2">
+    <%= link_to t('doc_auth.digital_id.choose_link'), digital_id_url %>
+  </p>
+<% end %>
+
 <% if local_assigns[:passport_chip_url].present? %>
   <p class="margin-top-2">
     <%= link_to t('doc_auth.passport_chip.choose_link', app_name: APP_NAME), passport_chip_url %>

@@ -35,6 +35,7 @@ module Idp
       STATE_ID_CARD = 'state_id_card'
       IDENTIFICATION_CARD = 'identification_card'
       MDL = 'mobile_drivers_license'
+      WALLET_ID = 'wallet_id'
 
       PASSPORT_CARD_RESPONSES = ['Passport Card', 'PassportCard'].freeze
       SUPPORTED_PASSPORT_TYPES = [PASSPORT, PASSPORT_CARD].freeze
