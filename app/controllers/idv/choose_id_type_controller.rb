@@ -76,7 +76,7 @@ module Idv
     private
 
     def passport_chip_url
-      return if !IdentityConfig.store.passport_chip_in_app_enabled || disable_passports?
+      return if !FeatureManagement.passport_chip_in_app_enabled? || disable_passports?
       idv_passport_chip_path
     end
 

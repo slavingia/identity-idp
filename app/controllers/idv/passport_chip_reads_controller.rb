@@ -17,7 +17,7 @@ module Idv
     prepend_before_action :skip_session_expiration
     skip_before_action :verify_authenticity_token, only: :create
 
-    check_or_render_not_found -> { IdentityConfig.store.passport_chip_in_app_enabled }
+    check_or_render_not_found -> { FeatureManagement.passport_chip_in_app_enabled? }
     before_action :confirm_document_capture_session
 
     respond_to :json

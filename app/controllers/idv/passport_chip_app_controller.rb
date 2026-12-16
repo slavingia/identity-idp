@@ -7,7 +7,7 @@ module Idv
   class PassportChipAppController < ApplicationController
     include RenderConditionConcern
 
-    check_or_render_not_found -> { IdentityConfig.store.passport_chip_in_app_enabled }
+    check_or_render_not_found -> { FeatureManagement.passport_chip_in_app_enabled? }
 
     def show
       analytics.idv_passport_chip_visited(app_link: true)
