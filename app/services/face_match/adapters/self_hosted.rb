@@ -22,11 +22,11 @@ module FaceMatch
         @connection = connection
       end
 
-      def begin_capture(reference: nil)
+      def begin_capture(reference: nil) # rubocop:disable Lint/UnusedMethodArgument
         nil
       end
 
-      def compare(reference:, probe:, capture: nil)
+      def compare(reference:, probe:, capture: nil) # rubocop:disable Lint/UnusedMethodArgument
         return failure(:not_configured) if url.blank? || key.blank?
 
         response = connection.post(PATH) do |request|
@@ -50,6 +50,7 @@ module FaceMatch
           vendor: VENDOR,
           model: body['model'],
           version: body['model_version'],
+          usable: body['probe_face_found'] != false,
         )
       rescue JSON::ParserError
         failure(:malformed_answer)

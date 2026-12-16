@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+# rubocop:disable Style/MutableConstant
 module PassportChip
   # The chip's photo, kept encrypted and only for as long as a selfie may
   # still be compared with it for the same document capture session.
@@ -32,3 +33,4 @@ module PassportChip
     end
   end
 end
+# rubocop:enable Style/MutableConstant

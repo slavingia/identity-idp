@@ -104,6 +104,53 @@ RSpec.describe Idv::PassportChipSelfiesController do
       )
     end
 
+    context 'when the app reports how it prompted a live capture' do
+      let(:comparison) { FaceMatch::Result.new(match: true, live: nil, vendor: 'spec') }
+      let(:params) do
+        super().deep_merge(
+          selfie: {
+            liveness: {
+              provider: 'head-turn-v1',
+              transcript: {
+                provider: 'head-turn-v1',
+                started: '2026-12-15T12:00:00Z',
+                steps: [{ ask: 'left', shown_ms: 0, met_ms: 900, yaw: -22 }],
+                verdict: 'live',
+              },
+            },
+          },
+        )
+      end
+
+      it 'records it with the outcome and does not let it stand in for a liveness judgment' do
+        expect(JSON.parse(response.body)).to eq(
+          'verified' => false, 'error' => 'selfie_liveness_unavailable',
+        )
+        expect(@analytics).to have_logged_event(
+          :idv_passport_chip_selfie_submitted,
+          hash_including(
+            success: false,
+            liveness_provider: 'head-turn-v1',
+            liveness_transcript: {
+              'provider' => 'head-turn-v1',
+              'started' => '2026-12-15T12:00:00Z',
+              'steps' => [{ 'ask' => 'left', 'shown_ms' => 0, 'met_ms' => 900, 'yaw' => -22 }],
+            },
+          ),
+        )
+      end
+    end
+
+    context 'when the picture is too poor to compare' do
+      let(:comparison) { FaceMatch::Result.new(match: false, usable: false) }
+
+      it 'says so and records no selfie either way' do
+        expect(JSON.parse(response.body)).to eq('verified' => false, 'error' => 'selfie_quality')
+        expect(document_capture_session.reload.load_result.selfie_status)
+          .to eq(:not_processed)
+      end
+    end
+
     context 'when the faces do not match' do
       let(:comparison) { FaceMatch::Result.new(match: false, live: true) }
 

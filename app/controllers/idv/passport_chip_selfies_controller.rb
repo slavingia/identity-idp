@@ -11,7 +11,9 @@ module Idv
     include NativeAppCaptureConcern
 
     NONCE_SESSION_KEY = :passport_chip_selfie_nonce
-    MAX_IMAGE_BYTES = 4.megabytes
+    MAX_IMAGE_BYTES = 4.megabytes.freeze
+    MAX_LIVENESS_STEPS = 10
+    STEP_KEYS = %i[ask shown_ms met_ms yaw].freeze
 
     check_or_render_not_found -> do
       FeatureManagement.passport_chip_in_app_enabled? &&
@@ -43,6 +45,7 @@ module Idv
         error: failure,
         attested: app_attested?,
         liveness_required:,
+        **reported_liveness,
         **result&.to_log.to_h,
       )
 
@@ -70,10 +73,26 @@ module Idv
 
     def record(result)
       passed = result.passed?(liveness_required:)
-      return if result.error.present?
+      return if result.error.present? || result.usable == false
 
       document_capture_session.store_selfie_status(passed ? :success : :fail)
       PassportChip::StoredPortrait.discard(document_capture_session.uuid) if passed
+    end
+
+    # What the app says it did to prompt a live capture. It is recorded with
+    # the outcome and never decides it: a phone's own account of a challenge
+    # is not a judgment the server can rely on.
+    def reported_liveness
+      liveness = params.dig(:selfie, :liveness)
+      return {} if !liveness.respond_to?(:permit)
+      transcript = liveness.permit(transcript: [:provider, :started, { steps: [[*STEP_KEYS]] }])
+        .to_h['transcript'].to_h
+      {
+        liveness_provider: liveness[:provider].to_s.first(40).presence,
+        liveness_transcript: transcript.merge(
+          'steps' => Array(transcript['steps']).first(MAX_LIVENESS_STEPS),
+        ).presence,
+      }
     end
 
     def reference

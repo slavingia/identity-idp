@@ -28,6 +28,15 @@ RSpec.describe FaceMatch::Result do
     expect(described_class.new(match: nil, live: true).passed?).to eq(false)
   end
 
+  it 'says a capture too poor to compare is a matter of quality' do
+    result = described_class.new(match: false, usable: false)
+
+    expect(result.passed?(liveness_required: false)).to eq(false)
+    expect(result.failure).to eq(:selfie_quality)
+    expect(described_class.new(match: false, usable: false, error: :image_dimensions).failure)
+      .to eq(:selfie_quality)
+  end
+
   it 'does not pass when the service could not answer' do
     result = described_class.new(match: true, live: true, error: :timeout)
 

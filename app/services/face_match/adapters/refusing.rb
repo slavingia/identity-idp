@@ -6,11 +6,11 @@ module FaceMatch
     class Refusing
       VENDOR = 'none'
 
-      def begin_capture(reference: nil)
+      def begin_capture(reference: nil) # rubocop:disable Lint/UnusedMethodArgument
         nil
       end
 
-      def compare(reference:, probe:, capture: nil)
+      def compare(reference:, probe:, capture: nil) # rubocop:disable Lint/UnusedMethodArgument
         Result.new(match: false, vendor: VENDOR, error: :not_configured)
       end
     end

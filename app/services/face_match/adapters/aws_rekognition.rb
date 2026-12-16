@@ -22,12 +22,12 @@ module FaceMatch
       end
 
       # The app runs the vendor's liveness capture for this session.
-      def begin_capture(reference: nil)
+      def begin_capture(reference: nil) # rubocop:disable Lint/UnusedMethodArgument
         session = client.create_face_liveness_session
         { 'kind' => 'aws_face_liveness', 'session_id' => session.session_id }
       end
 
-      def compare(reference:, probe:, capture: nil)
+      def compare(reference:, probe:, capture: nil) # rubocop:disable Lint/UnusedMethodArgument
         liveness = client.get_face_liveness_session_results(session_id: capture.to_s)
         if liveness.status != SUCCEEDED
           return Result.new(match: false, vendor: VENDOR, error: :liveness_incomplete)

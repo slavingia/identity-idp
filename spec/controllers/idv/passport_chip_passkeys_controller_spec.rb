@@ -8,7 +8,7 @@ RSpec.describe Idv::PassportChipPasskeysController do
   end
   let(:uuid) { document_capture_session.uuid }
   let(:attested) { true }
-  let(:origin) { 'http://test.host' }
+  let(:origin) { "http://#{IdentityConfig.store.domain_name}" }
 
   before do
     stub_analytics
@@ -32,7 +32,7 @@ RSpec.describe Idv::PassportChipPasskeysController do
         'resident_key' => 'required',
         'user_verification' => 'required',
       )
-      expect(options['rp']['id']).to eq('test.host')
+      expect(options['rp']['id']).to eq(IdentityConfig.store.domain_name)
     end
 
     it 'is not found unless enabled' do
@@ -49,7 +49,9 @@ RSpec.describe Idv::PassportChipPasskeysController do
     let(:user_verified) { true }
     let(:made_for) { origin }
     let(:credential) do
-      WebAuthn::FakeClient.new(made_for).create(challenge:, user_verified:)
+      WebAuthn::FakeClient.new(made_for).create(
+        challenge: Base64.urlsafe_encode64(challenge, padding: false), user_verified:,
+      )
     end
     let(:params) do
       {
@@ -64,8 +66,9 @@ RSpec.describe Idv::PassportChipPasskeysController do
 
     subject(:response) do
       session[described_class::NONCE_SESSION_KEY] = {
-        'value' => 'issued-nonce', 'uuid' => uuid,
-        'challenge' => Base64.strict_encode64(challenge)
+        'value' => 'issued-nonce',
+        'uuid' => uuid,
+        'challenge' => Base64.strict_encode64(challenge),
       }
       post :create, params:, as: :json
     end

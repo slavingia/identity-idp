@@ -4925,6 +4925,7 @@ module AnalyticsEvents
       **extra,
     )
   end
+
   # @param [String, nil] capture The kind of capture the comparison service asks the app to run
   # A native app asked to compare a selfie with the photo from a passport chip
   def idv_passport_chip_selfie_requested(capture: nil, **extra)
@@ -4942,6 +4943,9 @@ module AnalyticsEvents
   # @param [String, nil] vendor The comparison service
   # @param [String, nil] model The model the service used
   # @param [String, nil] version The version of that model
+  # @param [Boolean, nil] usable False when the capture was too poor to compare
+  # @param [String, nil] liveness_provider What the app says prompted the live capture
+  # @param [Hash, nil] liveness_transcript What the app says it asked for and saw, never decisive
   # A native app sent a selfie to compare with the photo from a passport chip
   def idv_passport_chip_selfie_submitted(
     success:,
@@ -4955,6 +4959,9 @@ module AnalyticsEvents
     vendor: nil,
     model: nil,
     version: nil,
+    usable: nil,
+    liveness_provider: nil,
+    liveness_transcript: nil,
     **extra
   )
     track_event(
@@ -4970,10 +4977,12 @@ module AnalyticsEvents
       vendor:,
       model:,
       version:,
+      usable:,
+      liveness_provider:,
+      liveness_transcript:,
       **extra,
     )
   end
-
 
   # @param [Boolean] app_link Whether the page was opened from the app link
   # The page that sends a person to the native app to read their passport chip was shown

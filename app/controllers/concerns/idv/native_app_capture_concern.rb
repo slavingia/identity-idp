@@ -10,7 +10,9 @@ module Idv
 
     included do
       prepend_before_action :skip_session_expiration
+      # rubocop:disable Rails/LexicallyScopedActionFilter
       skip_before_action :verify_authenticity_token, only: :create
+      # rubocop:enable Rails/LexicallyScopedActionFilter
       before_action :confirm_document_capture_session
       respond_to :json
     end
@@ -63,7 +65,7 @@ module Idv
     end
 
     def refuse(error)
-      render json: { verified: false, error: }, status: :unprocessable_entity
+      render json: { verified: false, error: }, status: :unprocessable_content
     end
   end
 end

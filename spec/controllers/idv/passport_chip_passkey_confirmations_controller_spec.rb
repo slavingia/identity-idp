@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe Idv::PassportChipPasskeyConfirmationsController do
+  include FlowPolicyHelper
+
   let(:user) { create(:user, :fully_registered) }
   let(:document_capture_session) do
     DocumentCaptureSession.create!(user:, requested_at: Time.zone.now)

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+# rubocop:disable Style/MutableConstant
 module PassportChip
   # A passkey the native app made and the server verified, waiting for the
   # person to confirm it from their signed-in browser. Until then it is not a
@@ -8,7 +9,7 @@ module PassportChip
     :id, :credential_id, :credential_public_key, :transports, :authenticator_data_flags,
     :aaguid, :name,
     keyword_init: true,
-    allowed_members: [:id, :transports, :authenticator_data_flags, :aaguid, :name],
+    allowed_members: [:id, :transports, :authenticator_data_flags, :aaguid, :name]
   ) do
     def self.redis_key_prefix
       'dcs:chip-passkey'
@@ -32,3 +33,4 @@ module PassportChip
     end
   end
 end
+# rubocop:enable Style/MutableConstant

@@ -33,7 +33,7 @@ module FaceMatch
         }
       end
 
-      def compare(reference:, probe:, capture: nil)
+      def compare(reference:, probe:, capture: nil) # rubocop:disable Lint/UnusedMethodArgument
         body = JSON.parse(connection.get("#{SESSIONS_PATH}/#{capture}").body)
         attempt = Array(body.dig('results', 'attempts')).last.to_h['result'].to_h
         verification = attempt['verifyResult'].to_h

@@ -32,7 +32,7 @@ module Idv
       end
       analytics.idv_passport_chip_passkey_confirmed(success:)
 
-      render json: { added: success }, status: success ? :ok : :unprocessable_entity
+      render json: { added: success }, status: success ? :ok : :unprocessable_content
     end
 
     def destroy

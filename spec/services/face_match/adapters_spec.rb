@@ -18,9 +18,13 @@ RSpec.describe FaceMatch::Adapters do
     let(:status) { 200 }
     let(:answer) do
       {
-        match: true, score: 0.978367, threshold: 0.9, model: 'sface',
-        model_version: 'sface-0123456789abcdef', reference_face_found: true,
-        probe_face_found: true
+        match: true,
+        score: 0.978367,
+        threshold: 0.9,
+        model: 'sface',
+        model_version: 'sface-0123456789abcdef',
+        reference_face_found: true,
+        probe_face_found: true,
       }
     end
     let(:sent) { {} }
@@ -66,8 +70,17 @@ RSpec.describe FaceMatch::Adapters do
     context 'when no face is found' do
       let(:answer) { { match: false, score: nil, threshold: 0.9, probe_face_found: false } }
 
-      it 'does not match' do
-        expect(adapter.compare(reference:, probe:).failure).to eq(:selfie_no_match)
+      it 'reports the capture as too poor to compare' do
+        expect(adapter.compare(reference:, probe:).failure).to eq(:selfie_quality)
+      end
+    end
+
+    context 'when the service refuses a picture without saying which' do
+      let(:status) { 422 }
+      let(:answer) { { error: 'image_dimensions' } }
+
+      it 'does not blame the selfie' do
+        expect(adapter.compare(reference:, probe:).failure).to eq(:selfie_unavailable)
       end
     end
 

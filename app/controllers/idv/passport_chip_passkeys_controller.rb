@@ -61,8 +61,8 @@ module Idv
     def attestation_response(issued)
       origins = WebauthnExpectedOrigins.new(request.base_url)
       response = ::WebAuthn::AuthenticatorAttestationResponse.new(
-        attestation_object: Base64.decode64(params[:attestation_object].to_s),
-        client_data_json: Base64.decode64(params[:client_data_json].to_s),
+        attestation_object: Base64.urlsafe_decode64(params[:attestation_object].to_s),
+        client_data_json: Base64.urlsafe_decode64(params[:client_data_json].to_s),
       )
       valid = response.valid?(
         Base64.strict_decode64(issued['challenge']),
@@ -87,7 +87,8 @@ module Idv
     end
 
     def pending(response)
-      transports = params[:transports].to_s.split(',') & WebauthnConfiguration::VALID_TRANSPORTS
+      transports = params[:transports].to_s.split(',')
+        .select { |transport| WebauthnConfiguration::VALID_TRANSPORTS.include?(transport) }
       PassportChip::PendingPasskey.new(
         id: document_capture_session.uuid,
         credential_id: Base64.strict_encode64(response.credential.id),
