@@ -65,7 +65,7 @@ RSpec.describe SignInRecaptchaForm do
     it { is_expected.to eq(false) }
 
     context 'request signed by an attested native app' do
-      subject(:form) do
+      let(:form) do
         described_class.new(
           existing_device: false,
           form_class: RecaptchaMockForm,

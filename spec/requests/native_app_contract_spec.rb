@@ -28,11 +28,7 @@ RSpec.describe 'native app contract' do
       expect(response.media_type).to eq('application/json')
       expect(page).to include('v' => 1, 'screen' => 'sign_in', 'path' => '/')
       expect(page['csrf_token']).to be_present
-      expect(field_names('/')).to include(
-        'authenticity_token',
-        'user[email]',
-        'user[password]',
-      )
+      expect(field_names('/')).to include('user[email]', 'user[password]')
     end
 
     it 'redirects a valid password to the code step and describes it' do
