@@ -1,3 +1,12 @@
+<% content_for(:pre_flash_content) do %>
+  <%= render StepIndicatorComponent.new(
+        steps: Idv::StepIndicatorConcern::STEP_INDICATOR_STEPS,
+        current_step: :verify_id,
+        locale_scope: 'idv',
+        class: 'margin-x-neg-2 margin-top-neg-4 tablet:margin-x-neg-6 tablet:margin-top-neg-4',
+      ) %>
+<% end %>
+
 <% self.title = t('doc_auth.digital_id.heading') %>
 
 <%= render PageHeadingComponent.new.with_content(t('doc_auth.digital_id.heading')) %>
@@ -19,8 +28,8 @@
   <h2 class="margin-top-4"><%= t('doc_auth.digital_id.app_heading', app_name: APP_NAME) %></h2>
   <p class="display-none tablet:display-block"><%= t('doc_auth.passport_chip.scan') %></p>
   <%= image_tag @qr_code, width: 240, height: 240, alt: t('doc_auth.passport_chip.qr_alt', app_name: APP_NAME), class: 'display-none tablet:display-block' %>
-  <p class="margin-top-2">
-    <%= link_to t('doc_auth.passport_chip.app_link', app_name: APP_NAME), @app_link, class: 'usa-button usa-button--outline usa-button--wide tablet:display-none' %>
+  <p class="margin-top-2 tablet:display-none">
+    <%= link_to t('doc_auth.passport_chip.app_link', app_name: APP_NAME), @app_link, class: 'usa-button usa-button--outline usa-button--wide' %>
   </p>
   <%= render 'idv/passport_chip/store_links' %>
 <% end %>
@@ -31,17 +40,19 @@
   <% end %>
 <% end %>
 
-<div class="margin-top-4">
-  <%= button_to(
-        idv_link_sent_url,
-        method: :put,
-        class: 'usa-button usa-button--outline usa-button--wide',
-        form_class: 'link-sent-continue-button-form js-digital-id-continue',
-      ) { t('forms.buttons.continue') } %>
-</div>
+<% if @app_link.present? || @web_formats.present? %>
+  <div class="margin-top-4 <%= 'display-none' if @app_link.blank? %>">
+    <%= button_to(
+          idv_link_sent_url,
+          method: :put,
+          class: 'usa-button usa-button--outline usa-button--wide',
+          form_class: 'link-sent-continue-button-form js-digital-id-continue',
+        ) { t('forms.buttons.continue') } %>
+  </div>
+<% end %>
 
 <p class="margin-top-4">
-  <%= link_to t('doc_auth.passport_chip.other_ways'), idv_choose_id_type_path %>
+  <%= link_to t('doc_auth.passport_chip.other_ways'), idv_choose_id_type_path, class: 'link-sent-back-link' %>
 </p>
 
 <% if @web_formats.present? %>

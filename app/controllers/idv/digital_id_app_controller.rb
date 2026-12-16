@@ -7,7 +7,7 @@ module Idv
   class DigitalIdAppController < ApplicationController
     include RenderConditionConcern
 
-    check_or_render_not_found -> { IdentityConfig.store.digital_id_in_app_enabled }
+    check_or_render_not_found -> { FeatureManagement.digital_id_in_app_enabled? }
 
     def show
       analytics.idv_digital_id_visited(app_link: true)

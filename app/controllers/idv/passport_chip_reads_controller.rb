@@ -17,7 +17,7 @@ module Idv
     prepend_before_action :skip_session_expiration
     skip_before_action :verify_authenticity_token, only: :create
 
-    check_or_render_not_found -> { IdentityConfig.store.passport_chip_in_app_enabled }
+    check_or_render_not_found -> { FeatureManagement.passport_chip_in_app_enabled? }
     before_action :confirm_document_capture_session
 
     respond_to :json
@@ -51,12 +51,11 @@ module Idv
         error: failure,
         attested: app_attested?,
         access: params.dig(:device, :access).to_s.presence,
-        issuing_country_code: result&.mrz&.issuing_country_code,
         submit_attempts: rate_limiter.attempts,
       )
 
       if failure
-        render json: { verified: false, error: failure }, status: :unprocessable_entity
+        render json: { verified: false, error: failure }, status: :unprocessable_content
       else
         render json: { verified: true, next: next_step }.compact
       end

@@ -29,7 +29,7 @@ module Idv
       analytics.idv_digital_id_visited(app_link: false)
 
       @web_formats = DigitalId::Config.web_formats
-      return if !IdentityConfig.store.digital_id_in_app_enabled
+      return if !app_offered?
       @app_link = idv_digital_id_url('document-capture-session': document_capture_session.uuid)
       @qr_code = RQRCode::QRCode.new(@app_link).as_png(size: 240).to_data_url
     end
@@ -68,6 +68,10 @@ module Idv
     end
 
     private
+
+    def app_offered?
+      FeatureManagement.digital_id_in_app_enabled? && DigitalId::Config.app_formats.any?
+    end
 
     def wallet_response
       data = params[:data]

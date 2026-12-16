@@ -76,12 +76,12 @@ module Idv
     private
 
     def digital_id_url
-      return if !IdentityConfig.store.digital_id_enabled
+      return if !DigitalId::Config.offered?
       idv_digital_id_path
     end
 
     def passport_chip_url
-      return if !IdentityConfig.store.passport_chip_in_app_enabled || disable_passports?
+      return if !FeatureManagement.passport_chip_in_app_enabled? || disable_passports?
       idv_passport_chip_path
     end
 

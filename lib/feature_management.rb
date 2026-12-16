@@ -102,6 +102,20 @@ class FeatureManagement
     IdentityConfig.store.check_user_password_compromised_enabled
   end
 
+  # A chip read is accepted only with a verified app attestation, so the
+  # feature is on only when attestation is too.
+  def self.passport_chip_in_app_enabled?
+    IdentityConfig.store.passport_chip_in_app_enabled &&
+      IdentityConfig.store.native_app_attestation_enabled
+  end
+
+  # A wallet ID from the native app is accepted only with a verified app
+  # attestation, so that path is on only when attestation is too.
+  def self.digital_id_in_app_enabled?
+    IdentityConfig.store.digital_id_in_app_enabled &&
+      IdentityConfig.store.native_app_attestation_enabled
+  end
+
   def self.doc_capture_polling_enabled?
     IdentityConfig.store.doc_capture_polling_enabled
   end

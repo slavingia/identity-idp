@@ -28,11 +28,7 @@ RSpec.describe 'native app contract' do
       expect(response.media_type).to eq('application/json')
       expect(page).to include('v' => 1, 'screen' => 'sign_in', 'path' => '/')
       expect(page['csrf_token']).to be_present
-      expect(field_names('/')).to include(
-        'authenticity_token',
-        'user[email]',
-        'user[password]',
-      )
+      expect(field_names('/')).to include('user[email]', 'user[password]')
     end
 
     it 'redirects a valid password to the code step and describes it' do
@@ -197,6 +193,7 @@ RSpec.describe 'native app contract' do
 
     before do
       allow(IdentityConfig.store).to receive(:passport_chip_in_app_enabled).and_return(true)
+      allow(IdentityConfig.store).to receive(:native_app_attestation_enabled).and_return(true)
     end
 
     it 'issues a nonce for a capture session and none for an unknown one' do

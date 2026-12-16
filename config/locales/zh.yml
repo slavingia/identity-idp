@@ -819,6 +819,8 @@ doc_auth.passport_chip.info: 你的护照中有一个芯片，保存着照片页
 doc_auth.passport_chip.other_ways: 使用其他方式验证身份证件
 doc_auth.passport_chip.qr_alt: 用于打开 %{app_name} 应用的二维码
 doc_auth.passport_chip.scan: 用手机相机扫描此二维码以打开应用。
+doc_auth.passport_chip.waiting_no_polling: 应用程序完成后，在这里点击“继续”，完成验证身份。
+doc_auth.passport_chip.waiting_polling: 应用程序读取你的护照后，下一步将会自动加载。
 doc_auth.rate_limit_warning_html.one: 您可以再试<strong>1次。</strong>然后您必须等6个小时才能再试。
 doc_auth.rate_limit_warning_html.other: 您可以再试<strong>%{count}次。</strong>然后您必须等6个小时才能再试。
 doc_auth.tips.document_capture_hint: 必须是 JPG 或 PNG

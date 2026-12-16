@@ -70,6 +70,13 @@ module DigitalId
       formats
     end
 
+    # Whether the page that offers a wallet ID has anything to offer: a
+    # request the browser can pass to a wallet, or the native app.
+    def offered?
+      return false if !IdentityConfig.store.digital_id_enabled
+      web_formats.any? || (FeatureManagement.digital_id_in_app_enabled? && app_formats.any?)
+    end
+
     # @return [Array<String>] The formats a web page can ask a browser for
     def web_formats
       return [] if requested_documents.empty?

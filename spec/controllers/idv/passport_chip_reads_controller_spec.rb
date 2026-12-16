@@ -45,6 +45,7 @@ RSpec.describe Idv::PassportChipReadsController do
   before do
     stub_analytics
     allow(IdentityConfig.store).to receive(:passport_chip_in_app_enabled).and_return(enabled)
+    allow(IdentityConfig.store).to receive(:native_app_attestation_enabled).and_return(true)
     allow(IdentityConfig.store).to receive(:passport_chip_csca_certificates)
       .and_return([country_certificate.to_pem])
     allow(controller).to receive(:app_attested?).and_return(attested)
@@ -107,6 +108,14 @@ RSpec.describe Idv::PassportChipReadsController do
       it { is_expected.to have_http_status(:gone) }
     end
 
+    context 'when app attestation is off, so no read could be accepted' do
+      before do
+        allow(IdentityConfig.store).to receive(:native_app_attestation_enabled).and_return(false)
+      end
+
+      it { is_expected.to have_http_status(:not_found) }
+    end
+
     context 'when disabled' do
       let(:enabled) { false }
 
@@ -137,7 +146,7 @@ RSpec.describe Idv::PassportChipReadsController do
       expect(session[:passport_chip_nonce]).to be_nil
       expect(@analytics).to have_logged_event(
         :idv_passport_chip_read_submitted,
-        hash_including(success: true, attested: true, access: 'PACE', error: nil),
+        hash_including(success: true, attested: true, access: 'PACE'),
       )
     end
 

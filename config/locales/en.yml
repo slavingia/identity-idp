@@ -808,6 +808,8 @@ doc_auth.passport_chip.info: Your passport has a chip that holds a signed copy o
 doc_auth.passport_chip.other_ways: Use a different way to verify your ID
 doc_auth.passport_chip.qr_alt: QR code that opens the %{app_name} app
 doc_auth.passport_chip.scan: Scan this code with your phone’s camera to open the app.
+doc_auth.passport_chip.waiting_no_polling: When the app has finished, click Continue here to finish verifying your identity.
+doc_auth.passport_chip.waiting_polling: The next step will load automatically after the app has read your passport.
 doc_auth.rate_limit_warning_html.one: You can try <strong>1 more time.</strong> Then you must wait 6 hours before trying again.
 doc_auth.rate_limit_warning_html.other: You can try <strong>%{count} more times.</strong> Then you must wait 6 hours before trying again.
 doc_auth.tips.document_capture_hint: Must be a JPG or PNG
