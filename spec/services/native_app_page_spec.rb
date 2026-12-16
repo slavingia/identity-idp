@@ -179,6 +179,7 @@ RSpec.describe NativeAppPage do
         { text: 'Privacy', href: 'https://www.example.com/policy', external: true },
       ],
       script: false,
+      webauthn: nil,
       capture: nil,
       data: {},
     )
@@ -203,11 +204,49 @@ RSpec.describe NativeAppPage do
   end
 
   context 'with a page whose work is done by its own script' do
-    let(:controller_path) { 'idv/in_person/address' }
-    let(:html) { '<main><h1>Find a post office</h1></main>' }
+    let(:controller_path) { 'idv/socure/document_capture' }
+    let(:html) { '<main><h1>Add photos of your ID</h1></main>' }
 
     it 'says so' do
-      expect(page).to include(script: true, heading: 'Find a post office')
+      expect(page).to include(script: true, heading: 'Add photos of your ID')
+    end
+  end
+
+  context 'with a page that asks the browser for a passkey' do
+    let(:controller_path) { 'users/webauthn_setup' }
+    let(:html) do
+      <<~HTML
+        <main><form id="webauthn-form" action="/webauthn_setup" method="post">
+          <input type="hidden" name="user_id" value="258">
+          <input type="hidden" name="user_email" value="person@example.com">
+          <input type="hidden" name="user_challenge" value="[1,2,3]">
+          <input type="hidden" name="exclude_credentials" value="YWJj/w==,ZGVm">
+          <input type="hidden" name="platform_authenticator" value="true">
+        </form></main>
+      HTML
+    end
+
+    it 'gives the options in the form a native passkey API takes' do
+      expect(page[:script]).to eq(false)
+      expect(page[:webauthn]).to include(type: 'create')
+      expect(page[:webauthn][:public_key]).to include(
+        challenge: 'AQID',
+        rp: { id: 'secure.example.gov', name: 'secure.example.gov' },
+        user: { id: 'AgEAAAAAAAA', name: 'person@example.com', displayName: 'person@example.com' },
+        attestation: 'none',
+        authenticatorSelection: {
+          userVerification: 'discouraged',
+          authenticatorAttachment: 'platform',
+          residentKey: 'preferred',
+        },
+        excludeCredentials: [
+          { type: 'public-key', id: 'YWJj_w' },
+          { type: 'public-key', id: 'ZGVm' },
+        ],
+      )
+      expect(page[:webauthn][:answer][:fields].keys).to include(
+        :webauthn_id, :attestation_object, :client_data_json
+      )
     end
   end
 

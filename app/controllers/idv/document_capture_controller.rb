@@ -6,6 +6,7 @@ module Idv
     include AcuantConcern
     include DocumentCaptureConcern
     include IdvStepConcern
+    include NativeAppInPersonConcern
     include StepIndicatorConcern
     include DocAuthVendorConcern
     include Idv::PassportChipOfferConcern

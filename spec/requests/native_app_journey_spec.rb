@@ -28,6 +28,13 @@ RSpec.describe 'native app journey' do
     allow(PwnedPasswords::LookupPassword).to receive(:call).and_return(false)
   end
 
+  # Every page a journey passed through could be drawn from its description.
+  # Photographing an ID in the browser is the one page that could not, and an
+  # app does that step itself.
+  after do
+    expect(app_pages_seen.compact.except('/verify/document_capture')).to be_empty
+  end
+
   def attested
     counter = 0
     ->(method, path, body) do
@@ -71,6 +78,20 @@ RSpec.describe 'native app journey' do
       { { type: 'email' } => email, 'Rules of Use' => true },
       headers:,
     )
+  end
+
+  def verify_phone_and_enter_password
+    app_submit(app_form(containing: { type: 'tel' }), { { type: 'tel' } => '+1 202-555-1212' })
+    app_screens_until('idv_phone_code', limit: 3) { |page| app_open(page['path']) }
+
+    expect(app_page['screen']).to eq('idv_phone_code')
+    app_submit(
+      app_form(containing: { mask: 'code' }),
+      { { mask: 'code' } => Telephony::Test::Message.messages.last.otp },
+    )
+
+    expect(app_page['screen']).to eq('idv_enter_password')
+    app_submit(app_form(containing: { type: 'password' }), { { type: 'password' } => password })
   end
 
   def sign_in(user, headers: {})
@@ -238,6 +259,53 @@ RSpec.describe 'native app journey' do
       expect(screens.last).to eq('account')
     end
 
+    it 'signs in with a passkey, from the options the page gives for the phone' do
+      allow(WebauthnVerificationForm).to receive(:domain_name).and_return('localhost:3000')
+      mock_webauthn_verification_challenge
+      user = create(:user, password:)
+      create(
+        :webauthn_configuration,
+        user:,
+        credential_id:,
+        credential_public_key:,
+        platform_authenticator: true,
+        transports: ['internal'],
+      )
+      sign_in(user)
+
+      expect(app_page['screen']).to eq('options')
+      app_submit(app_form(containing: 'Face or touch unlock'), { 'Face or touch unlock' => true })
+
+      expect(app_page).to include('screen' => 'webauthn', 'script' => false)
+      options = app_page['webauthn']
+      expect(options['type']).to eq('get')
+      expect(options['public_key']).to include(
+        'challenge' => Base64.urlsafe_encode64(webauthn_challenge.pack('C*'), padding: false),
+        'rpId' => 'www.example.com',
+        'allowCredentials' => [
+          {
+            'type' => 'public-key',
+            'id' => Base64.urlsafe_encode64(Base64.decode64(credential_id), padding: false),
+            'transports' => ['internal'],
+          },
+        ],
+      )
+
+      form = app_form(action: '/login/two_factor/webauthn')
+      expect(form['fields'].map { |field| field['name'] })
+        .to include(*options['answer']['fields'].keys)
+      answer = {
+        'credential_id' => credential_id,
+        'authenticator_data' => authenticator_data,
+        'client_data_json' => verification_client_data_json,
+        'signature' => signature,
+      }
+      form['fields'].each { |field| field['value'] = answer.fetch(field['name'], field['value']) }
+      app_submit(form)
+
+      expect(app_page['screen']).to eq('account')
+    end
+
     it 'says what was wrong with a password, on the sign-in page again' do
       user = create(:user, :fully_registered, password:)
       app_open('/')
@@ -261,6 +329,7 @@ RSpec.describe 'native app journey' do
         app_form(containing: { mask: 'code' }),
         { { mask: 'code' } => totp_code(user.auth_app_configurations.first.otp_secret_key) },
       )
+      expect(app_page['screen']).to eq('account'), -> { app_page.slice('screen', 'alert').to_s }
     end
 
     def reach_document_step
@@ -323,20 +392,7 @@ RSpec.describe 'native app journey' do
       delivery = app_form(containing: { type: 'tel' })['fields']
         .select { |field| field['type'] == 'radio' }
       expect(delivery.map { |field| field['label'] }).to eq(['Text message (SMS)', 'Phone call'])
-      app_submit(app_form(containing: { type: 'tel' }), { { type: 'tel' } => '+1 202-555-1212' })
-      app_screens_until('idv_phone_code', limit: 3) { |page| app_open(page['path']) }
-
-      expect(app_page['screen']).to eq('idv_phone_code')
-      app_submit(
-        app_form(containing: { mask: 'code' }),
-        { { mask: 'code' } => Telephony::Test::Message.messages.last.otp },
-      )
-
-      expect(app_page['screen']).to eq('idv_enter_password')
-      app_submit(
-        app_form(containing: { type: 'password' }),
-        { { type: 'password' } => password },
-      )
+      verify_phone_and_enter_password
 
       expect(app_page['screen']).to eq('idv_personal_key')
       key = app_page['body'].find { |block| block['type'] == 'code' }
@@ -396,28 +452,41 @@ RSpec.describe 'native app journey' do
         app_form(containing: { mask: 'code' }),
         { { mask: 'code' } => totp_code(user.auth_app_configurations.first.otp_secret_key) },
       )
+      expect(app_page['screen']).to eq('account'), -> { app_page.slice('screen', 'alert').to_s }
     end
 
-    it 'gives the app the challenge, and adds the passkey from the same form' do
+    it 'gives the app the options for the phone, and adds the passkey from the same form' do
       app_open('/webauthn_setup?platform=true')
 
-      expect(app_page).to include('screen' => 'webauthn_setup', 'script' => true)
-      expect(app_page['data']).to include('relying_party_id' => 'www.example.com')
-      form = app_form(action: '/webauthn_setup')
-      hidden = form['fields'].to_h { |field| [field['name'], field['value']] }
-      expect(JSON.parse(hidden['user_challenge'])).to eq(webauthn_challenge)
-      expect(hidden).to include('user_id' => user.id.to_s, 'platform_authenticator' => 'true')
+      expect(app_page).to include('screen' => 'webauthn_setup', 'script' => false)
+      options = app_page['webauthn']
+      expect(options['type']).to eq('create')
+      expect(options['public_key']).to include(
+        'challenge' => Base64.urlsafe_encode64(webauthn_challenge.pack('C*'), padding: false),
+        'rp' => { 'id' => 'www.example.com', 'name' => 'www.example.com' },
+        'attestation' => 'none',
+        'excludeCredentials' => [],
+      )
+      expect(options['public_key']['user']).to include(
+        'id' => Base64.urlsafe_encode64([user.id].pack('Q<'), padding: false),
+        'name' => user.email,
+      )
+      expect(options['public_key']['authenticatorSelection']).to include(
+        'authenticatorAttachment' => 'platform',
+      )
 
-      form['fields'].each do |field|
-        field['value'] = {
-          'webauthn_id' => webauthn_id,
-          'attestation_object' => platform_auth_attestation_object,
-          'client_data_json' => setup_client_data_json,
-          'transports' => 'internal,hybrid',
-          'authenticator_data_value' => '65',
-          'name' => 'My phone',
-        }.fetch(field['name'], field['value'])
-      end
+      form = app_form(action: '/webauthn_setup')
+      expect(form['fields'].map { |field| field['name'] })
+        .to include(*options['answer']['fields'].keys)
+      answer = {
+        'webauthn_id' => webauthn_id,
+        'attestation_object' => platform_auth_attestation_object,
+        'client_data_json' => setup_client_data_json,
+        'transports' => 'internal,hybrid',
+        'authenticator_data_value' => '65',
+        'name' => 'My phone',
+      }
+      form['fields'].each { |field| field['value'] = answer.fetch(field['name'], field['value']) }
       app_submit(form)
 
       expect(user.reload.webauthn_configurations.platform_authenticators.count).to eq(1)
@@ -431,6 +500,194 @@ RSpec.describe 'native app journey' do
         expect(app_page['screen']).not_to eq('webauthn_setup')
         expect(app_page['path']).to start_with('/login/two_factor')
       end
+    end
+  end
+
+  describe 'verifying at a post office' do
+    let(:user) { create(:user, :fully_registered, :with_authentication_app, password:) }
+
+    before do
+      allow(IdentityConfig.store).to receive_messages(
+        in_person_proofing_enabled: true,
+        in_person_proofing_opt_in_enabled: true,
+      )
+      allow(Idv::InPersonConfig).to receive(:enabled_for_issuer?).and_return(true)
+      user.phone_configurations.destroy_all
+      sign_in(user)
+      app_submit(
+        app_form(containing: { mask: 'code' }),
+        { { mask: 'code' } => totp_code(user.auth_app_configurations.first.otp_secret_key) },
+      )
+      expect(app_page['screen']).to eq('account'), -> { app_page.slice('screen', 'alert').to_s }
+    end
+
+    it 'searches, chooses a post office and fills in the steps from their descriptions' do
+      app_open('/verify')
+      app_submit(app_page['forms'].first)
+      app_submit(app_form(containing: { type: 'checkbox' }), { { type: 'checkbox' } => true })
+      app_submit(app_form(button: 'Continue in person'))
+
+      expect(app_page).to include('screen' => 'idv_document_capture', 'script' => true)
+      in_person = app_page['data']['in_person']
+      csrf = { 'X-CSRF-Token' => app_page['csrf_token'] }
+
+      post in_person['search']['action'],
+           params: { address: { street_address: '1 Main St',
+                                city: 'Helena',
+                                state: 'MT',
+                                zip_code: '59601' } },
+           headers: csrf, as: :json
+      location = response.parsed_body.first
+      chosen = in_person['choose']['fields'].to_h do |name, template|
+        [name, template.gsub(/\{(\w+)\}/) { location.fetch(Regexp.last_match(1)) }]
+      end
+
+      put in_person['choose']['action'],
+          params: Rack::Utils.parse_nested_query(URI.encode_www_form(chosen)),
+          headers: csrf, as: :json
+      expect(response.parsed_body).to eq('success' => true)
+      expect(user.establishing_in_person_enrollment.selected_location_details).to include(
+        'name' => location['name'],
+        'formatted_city_state_zip' => 'MILWAUKEE, WI, 53202-9998',
+      )
+
+      app_open(in_person['next'])
+      expect(app_page).to include('screen' => 'idv_in_person_state_id', 'script' => false)
+      form = app_form(containing: 'First name')
+      dates = form['fields'].select { |field| field['mask'] == 'date' }
+      expect(dates.map { |field| field['label'] }).to eq(%w[Month Day Year Month Day Year])
+      answers = {
+        'First name' => 'Fakey',
+        'Last name' => 'McFakerson',
+        'Issuing state' => 'MT',
+        'ID number' => 'D1234567890123',
+        'State Driver' => true,
+        { name: 'identity_doc[identity_doc_address_state]' } => 'MT',
+        'Address line 1' => '1 Fake Rd',
+        'City' => 'Great Falls',
+        { mask: 'zip' } => '59010',
+        'Yes, I live at the address' => true,
+      }
+      form['fields'].each do |field|
+        next if field['mask'] != 'date'
+        field['value'] = { 'Month' => '10', 'Day' => '6' }.fetch(
+          field['label'], field['name'].include?('expiration') ? '2099' : '1938'
+        )
+      end
+      app_submit(form, answers)
+
+      expect(app_page).to include('screen' => 'idv_ssn', 'path' => '/verify/in_person/ssn')
+      app_submit(app_form(containing: { mask: 'ssn' }), { { mask: 'ssn' } => '900-66-1234' })
+
+      expect(app_page['screen']).to eq('idv_verify_info')
+      app_submit(app_form(action: '/verify/in_person/verify_info'))
+      app_screens_until('idv_phone', limit: 3) { |page| app_open(page['path']) }
+      verify_phone_and_enter_password
+
+      expect(app_page['screen']).to eq('idv_personal_key')
+      app_submit(app_form(containing: { type: 'checkbox' }), { { type: 'checkbox' } => true })
+
+      expect(app_page).to include('screen' => 'idv_in_person_ready', 'script' => false)
+      enrollment = user.reload.pending_in_person_enrollment
+      expect(app_page['data']['in_person']).to include(
+        'enrollment_code' => enrollment.enrollment_code,
+        'barcode_format' => 'code128',
+        'location' => hash_including('name' => location['name']),
+      )
+      expect(app_body_text).to include(location['name'])
+    end
+  end
+
+  describe 'verifying by mail' do
+    let(:user) { create(:user, :fully_registered, :with_authentication_app, password:) }
+    let(:letter_code) { 'ABCDE12345' }
+
+    before do
+      allow_any_instance_of(GpoConfirmationMaker).to receive(:generate_otp)
+        .and_return(letter_code)
+      user.phone_configurations.destroy_all
+      sign_in(user)
+      app_submit(
+        app_form(containing: { mask: 'code' }),
+        { { mask: 'code' } => totp_code(user.auth_app_configurations.first.otp_secret_key) },
+      )
+      expect(app_page['screen']).to eq('account'), -> { app_page.slice('screen', 'alert').to_s }
+    end
+
+    it 'asks for a letter from the phone step, and takes the code from it' do
+      app_open('/verify')
+      app_submit(app_page['forms'].first)
+      app_submit(app_form(containing: { type: 'checkbox' }), { { type: 'checkbox' } => true })
+      capture = app_page['capture']
+      pii = Pii::StateId.new(**Idp::Constants::MOCK_IDV_APPLICANT.slice(*Pii::StateId.members))
+      DocumentCaptureSession.find_by(uuid: capture['session']).store_result_from_response(
+        DocAuth::Response.new(success: true, pii_from_doc: pii), attempt: 1
+      )
+      app_open(capture['next'])
+      app_submit(app_page['forms'].first)
+      app_submit(app_form(containing: { mask: 'ssn' }), { { mask: 'ssn' } => '900-66-1234' })
+      app_submit(app_form(action: '/verify/verify_info'))
+      app_screens_until('idv_phone', limit: 3) { |page| app_open(page['path']) }
+
+      app_open(app_link('by mail')['href'])
+      expect(app_page).to include('screen' => 'idv_request_letter', 'script' => false)
+      app_submit(app_page['forms'].find { |form| form['submits'].any? })
+
+      expect(app_page['screen']).to eq('idv_enter_password')
+      app_submit(app_form(containing: { type: 'password' }), { { type: 'password' } => password })
+
+      expect(app_page).to include('screen' => 'idv_letter_sent', 'script' => false)
+      expect(user.reload.gpo_verification_pending_profile).to be_present
+
+      app_open('/verify/by_mail/enter_code')
+      expect(app_page).to include('screen' => 'idv_enter_letter_code', 'script' => false)
+      form = app_form(containing: { type: 'text' })
+      app_submit(form, { { type: 'text' } => 'WRONGCODE1' })
+      expect(app_page['screen']).to eq('idv_enter_letter_code')
+      expect(app_page['errors'] + [app_page['alert']].compact).to be_present
+
+      app_submit(app_form(containing: { type: 'text' }), { { type: 'text' } => letter_code })
+      screens = app_screens_until('account', limit: 4) do |page|
+        form = page['forms'].find { |candidate| candidate['submits'].any? }
+        checkbox = form['fields'].any? { |field| field['type'] == 'checkbox' }
+        app_submit(form, checkbox ? { { type: 'checkbox' } => true } : {})
+      end
+
+      expect(user.reload.identity_verified?).to eq(true)
+      expect(screens).to include('idv_personal_key')
+    end
+  end
+
+  describe 'the account' do
+    let(:user) { create(:user, :fully_registered, :with_authentication_app, password:) }
+
+    before do
+      user.phone_configurations.destroy_all
+      sign_in(user)
+      app_submit(
+        app_form(containing: { mask: 'code' }),
+        { { mask: 'code' } => totp_code(user.auth_app_configurations.first.otp_secret_key) },
+      )
+      expect(app_page['screen']).to eq('account'), -> { app_page.slice('screen', 'alert').to_s }
+    end
+
+    it 'lists the ways to sign in, each with where to remove it' do
+      app_open('/account/two_factor_authentication')
+
+      expect(app_page).to include('screen' => 'methods', 'script' => false)
+      expect(app_page['data']['authenticators']).to contain_exactly(
+        hash_including('name' => user.auth_app_configurations.first.name, 'remove' => be_present),
+      )
+    end
+
+    it 'deletes the account, after asking for the password' do
+      app_open('/account/delete')
+
+      expect(app_page).to include('screen' => 'delete_account', 'script' => false)
+      app_submit(app_form(containing: { type: 'password' }), { { type: 'password' } => password })
+
+      expect(User.find_by(id: user.id)).to be_nil
+      expect(app_page['screen']).to eq('sign_in')
     end
   end
 end

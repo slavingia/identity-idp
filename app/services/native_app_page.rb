@@ -24,6 +24,13 @@ class NativeAppPage
     'idv/enter_password' => 'idv_enter_password',
     'idv/how_to_verify' => 'idv_how_to_verify',
     'idv/hybrid_handoff' => 'idv_document',
+    'idv/in_person/address' => 'idv_in_person_address',
+    'idv/in_person/choose_id_type' => 'idv_in_person_choose_id',
+    'idv/in_person/passport' => 'idv_in_person_passport',
+    'idv/in_person/ready_to_verify' => 'idv_in_person_ready',
+    'idv/in_person/ssn' => 'idv_ssn',
+    'idv/in_person/state_id' => 'idv_in_person_state_id',
+    'idv/in_person/verify_info' => 'idv_verify_info',
     'idv/link_sent' => 'idv_document_waiting',
     'idv/otp_verification' => 'idv_phone_code',
     'idv/personal_key' => 'idv_personal_key',
@@ -45,6 +52,7 @@ class NativeAppPage
     'two_factor_authentication/totp_verification' => 'totp',
     'two_factor_authentication/webauthn_verification' => 'webauthn',
     'users/backup_code_setup' => 'backup_codes',
+    'users/delete' => 'delete_account',
     'users/phone_setup' => 'phone_setup',
     'users/piv_cac_authentication_setup' => 'piv_cac_setup',
     'users/second_mfa_reminder' => 'second_method',
@@ -55,22 +63,29 @@ class NativeAppPage
   }.freeze
   OTHER_SCREEN = 'other'
 
-  # Pages whose work is done by their own script, or by another site. An app
-  # cannot draw these from a description and shows them in a browser instead.
+  # Pages whose work is done by their own script, by another site, or by the
+  # browser itself, which a description cannot stand in for: photographing an
+  # ID in the browser, and a government employee ID, which is a certificate the
+  # browser presents to another host.
   SCRIPT_CONTROLLERS = [
     'idv/document_capture',
     'idv/hybrid_mobile',
-    'idv/in_person',
     'idv/incode',
     'idv/socure',
     'two_factor_authentication/piv_cac_verification',
-    'two_factor_authentication/webauthn_verification',
     'users/piv_cac_authentication_setup',
     'users/piv_cac_login',
-    'users/webauthn_setup',
   ].freeze
-  SCRIPT_SELECTOR = '#document-capture-form, lg-webauthn-verify-button, #webauthn-form, ' \
-                    'lg-address-search, lg-full-address-search'
+  SCRIPT_SELECTOR = '#document-capture-form'
+
+  FIELD_TYPES = %w[
+    checkbox date email hidden number password radio select tel text textarea
+  ].freeze
+
+  # The same choices the website's own script makes when it asks a browser
+  # for a passkey or a security key.
+  WEBAUTHN_ALGORITHMS = [-7, -35, -36, -37, -38, -39, -257].freeze
+  WEBAUTHN_TIMEOUT = 800_000
 
   MASKS = {
     'ssn' => /\[ssn\]\z/,
@@ -120,6 +135,7 @@ class NativeAppPage
       forms: scope.css('form').map { |form| form_data(form) },
       links:,
       script: script?,
+      webauthn:,
       capture:,
       data:,
     }
@@ -133,6 +149,13 @@ class NativeAppPage
 
   def screen
     SCREENS.fetch(controller_path, OTHER_SCREEN)
+  end
+
+  # What a native passkey API needs to do what the page's script does in a
+  # browser, in the JSON form of the WebAuthn options, and which of the form's
+  # fields each part of the answer is posted in.
+  def webauthn
+    webauthn_assertion || webauthn_registration
   end
 
   private
@@ -360,6 +383,85 @@ class NativeAppPage
     else
       field['value'].to_s
     end
+  end
+
+  def webauthn_assertion
+    data = webauthn_verification_data
+    return if data[:user_challenge].blank?
+
+    {
+      type: 'get',
+      public_key: {
+        challenge: base64url(data[:user_challenge].pack('C*')),
+        rpId: host,
+        allowCredentials: Array(data[:credentials]).map do |credential|
+          {
+            type: 'public-key',
+            id: base64url(Base64.decode64(credential['id'].to_s)),
+            transports: credential['transports'],
+          }.compact
+        end,
+        userVerification: 'discouraged',
+        timeout: WEBAUTHN_TIMEOUT,
+      },
+      answer: {
+        encoding: 'base64',
+        fields: {
+          credential_id: 'rawId',
+          authenticator_data: 'response.authenticatorData',
+          client_data_json: 'response.clientDataJSON',
+          signature: 'response.signature',
+        },
+      },
+    }
+  end
+
+  def webauthn_registration
+    form = scope.at_css('#webauthn-form')
+    return if form.nil?
+
+    value = ->(name) { form.at_css(%(input[name="#{name}"]))&.[]('value').to_s }
+    challenge = parse_json(value.call('user_challenge'))
+    return if !challenge.is_a?(Array)
+    platform = value.call('platform_authenticator') == 'true'
+
+    {
+      type: 'create',
+      public_key: {
+        challenge: base64url(challenge.pack('C*')),
+        rp: { id: host, name: host },
+        user: {
+          id: base64url([value.call('user_id').to_i].pack('Q<')),
+          name: value.call('user_email'),
+          displayName: value.call('user_email'),
+        },
+        pubKeyCredParams: WEBAUTHN_ALGORITHMS.map { |alg| { type: 'public-key', alg: } },
+        timeout: WEBAUTHN_TIMEOUT,
+        attestation: 'none',
+        authenticatorSelection: {
+          userVerification: 'discouraged',
+          authenticatorAttachment: platform ? 'platform' : 'cross-platform',
+          residentKey: platform ? 'preferred' : nil,
+        }.compact,
+        excludeCredentials: value.call('exclude_credentials').split(',').map do |id|
+          { type: 'public-key', id: base64url(Base64.decode64(id)) }
+        end,
+      },
+      answer: {
+        encoding: 'base64',
+        fields: {
+          webauthn_id: 'rawId',
+          attestation_object: 'response.attestationObject',
+          client_data_json: 'response.clientDataJSON',
+          authenticator_data_value: 'the flags byte of the authenticator data, as a number',
+          transports: 'the transports, separated by commas',
+        },
+      },
+    }
+  end
+
+  def base64url(bytes)
+    Base64.urlsafe_encode64(bytes, padding: false)
   end
 
   def external?(href)

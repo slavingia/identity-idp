@@ -4,6 +4,7 @@ module Idv
   class HowToVerifyController < ApplicationController
     include Idv::AvailabilityConcern
     include IdvStepConcern
+    include NativeAppInPersonConcern
     include RenderConditionConcern
     include DocAuthVendorConcern
 
