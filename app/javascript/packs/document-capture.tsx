@@ -42,6 +42,7 @@ interface AppRootData {
   socureErrorsTimeoutURL: string;
   previousStepUrl: string;
   chooseIdTypePath: string;
+  passportChipPath?: string;
   docAuthDesktopTestMode: string;
   docAuthUploadEnabled: string;
   accountUrl: string;
@@ -129,6 +130,7 @@ const {
   socureErrorsTimeoutUrl,
   previousStepUrl,
   chooseIdTypePath,
+  passportChipPath,
   docAuthDesktopTestMode,
   locationsUrl: locationsURL,
   sessionsUrl: sessionsURL,
@@ -159,6 +161,7 @@ render(
           skipDocAuthFromSocure: skipDocAuthFromSocure === 'true',
           howToVerifyURL: howToVerifyUrl,
           chooseIdTypePath,
+          passportChipPath,
           socureErrorsTimeoutURL: socureErrorsTimeoutUrl,
           previousStepURL: previousStepUrl,
           ndsLayout: ndsLayout === 'true',

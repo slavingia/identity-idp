@@ -242,6 +242,38 @@ RSpec.describe SocureErrorPresenter do
   describe '#options' do
     subject { presenter.options }
 
+    context 'when reading the passport chip is offered' do
+      subject(:presenter) do
+        described_class.new(
+          error_code:, remaining_attempts:, sp_name:, issuer:, passport_requested:, flow_path:,
+          passport_chip_path: '/verify/passport_chip?placement=document_capture_error'
+        )
+      end
+
+      it 'puts it first among the other things to try' do
+        expect(presenter.options.first).to eq(
+          url: '/verify/passport_chip?placement=document_capture_error',
+          text: I18n.t('doc_auth.passport_chip.recovery_link'),
+          isExternal: false,
+        )
+        expect(presenter.options.second[:text])
+          .to eq(I18n.t('idv.troubleshooting.options.use_another_id_type'))
+      end
+
+      context 'on an error that offers nothing else to try' do
+        let(:error_code) { :timeout }
+
+        it 'is not offered either' do
+          expect(presenter.options).to be_empty
+        end
+      end
+    end
+
+    it 'does not offer reading the passport chip unless told to' do
+      expect(presenter.options.pluck(:text))
+        .not_to include(I18n.t('doc_auth.passport_chip.recovery_link'))
+    end
+
     context 'when error code is timeout' do
       let(:error_code) { :timeout }
 

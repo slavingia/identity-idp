@@ -78,6 +78,13 @@ module Idv
       end
     end
 
+    # The app's requests carry no sign-in. Events are recorded against the
+    # person the capture session belongs to, as the hybrid flow's are, so that
+    # they carry that person's A/B test buckets.
+    def analytics_user
+      document_capture_session&.user || AnonymousUser.new
+    end
+
     private
 
     def confirm_document_capture_session

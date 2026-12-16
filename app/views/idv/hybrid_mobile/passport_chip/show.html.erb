@@ -1,0 +1,36 @@
+<% content_for(:pre_flash_content) do %>
+  <%= render StepIndicatorComponent.new(
+        steps: Idv::StepIndicatorConcern::STEP_INDICATOR_STEPS,
+        current_step: :verify_id,
+        locale_scope: 'idv',
+        class: 'margin-x-neg-2 margin-top-neg-4 tablet:margin-x-neg-6 tablet:margin-top-neg-4',
+      ) %>
+<% end %>
+
+<% self.title = t('doc_auth.passport_chip.heading', app_name: APP_NAME) %>
+
+<%= render PageHeadingComponent.new.with_content(t('doc_auth.passport_chip.heading', app_name: APP_NAME)) %>
+
+<p><%= t('doc_auth.passport_chip.info') %></p>
+
+<p class="margin-top-4">
+  <%= link_to t('doc_auth.passport_chip.app_link', app_name: APP_NAME), @app_link, class: 'usa-button usa-button--big usa-button--wide' %>
+</p>
+
+<%= render 'idv/passport_chip/store_links' %>
+
+<%= render AlertComponent.new(type: :info, class: 'margin-top-4') do %>
+  <%= t('doc_auth.passport_chip.waiting_hybrid') %>
+<% end %>
+
+<div class="margin-top-4">
+  <%= link_to t('forms.buttons.continue'), idv_hybrid_mobile_capture_complete_path, class: 'usa-button usa-button--outline usa-button--wide' %>
+</div>
+
+<div class="margin-top-4">
+  <%= button_to(
+        idv_hybrid_mobile_passport_chip_path,
+        method: :delete,
+        class: 'usa-button usa-button--unstyled',
+      ) { t('doc_auth.passport_chip.other_ways') } %>
+</div>

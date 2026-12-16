@@ -9,6 +9,7 @@ module Idv
         include AvailabilityConcern
         include StepIndicatorConcern
         include SocureErrorsConcern
+        include Idv::PassportChipOfferConcern
 
         before_action :check_valid_document_capture_session
 
@@ -43,6 +44,10 @@ module Idv
         end
 
         private
+
+        def passport_chip_offer_flow_path
+          'hybrid'
+        end
 
         def error_params
           params.permit(:error_code, :transaction_token)
@@ -79,6 +84,7 @@ module Idv
             issuer: service_provider&.issuer,
             passport_requested: document_capture_session&.passport_requested?,
             flow_path: :hybrid,
+            passport_chip_path: passport_chip_recovery_path_for(error_code),
           )
         end
 

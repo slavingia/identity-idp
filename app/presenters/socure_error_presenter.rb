@@ -8,8 +8,11 @@ class SocureErrorPresenter
 
   attr_reader :url_options, :passport_requested, :remaining_attempts
 
+  NO_OPTIONS = %i[timeout url_not_found invalid_transaction_token].freeze
+
   def initialize(error_code:, remaining_attempts:, sp_name:, issuer:, passport_requested:,
-                 flow_path:)
+                 flow_path:, passport_chip_path: nil)
+    @passport_chip_path = passport_chip_path
     @error_code = error_code
     @remaining_attempts = remaining_attempts
     @sp_name = sp_name
@@ -66,9 +69,9 @@ class SocureErrorPresenter
   end
 
   def options
-    return [] if %i[timeout url_not_found invalid_transaction_token].include?(error_code)
+    return [] if NO_OPTIONS.include?(error_code)
 
-    default_options
+    passport_chip_options + default_options
   end
 
   def step_indicator_steps
@@ -223,6 +226,17 @@ class SocureErrorPresenter
 
   def hybrid_flow?
     flow_path == :hybrid
+  end
+
+  def passport_chip_options
+    return [] if @passport_chip_path.blank?
+    [
+      {
+        url: @passport_chip_path,
+        text: I18n.t('doc_auth.passport_chip.recovery_link'),
+        isExternal: false,
+      },
+    ]
   end
 
   def default_options

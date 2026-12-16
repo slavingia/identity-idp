@@ -9,6 +9,7 @@ module Idv
       include Idv::ChooseIdTypeConcern
       include ThreatMetrixHelper
       include ThreatMetrixConcern
+      include Idv::PassportChipOfferConcern
 
       before_action :check_valid_document_capture_session
       before_action :override_csp_for_threat_metrix,
@@ -18,6 +19,7 @@ module Idv
 
       def show
         analytics.idv_doc_auth_choose_id_type_visited(**analytics_arguments)
+        log_passport_chip_offered('top_suggestion') if passport_chip_suggestion_url
 
         render 'idv/shared/choose_id_type', locals: choose_id_type_attrs
       end
@@ -73,6 +75,16 @@ module Idv
           presenter: Idv::HybridMobile::ChooseIdTypePresenter.new,
           form_submit_url: idv_hybrid_mobile_choose_id_type_path,
         ).merge!(threatmetrix_variables(hybrid_flow: true))
+          .merge!(passport_chip_suggestion_url:)
+      end
+
+      def passport_chip_suggestion_url
+        return if disable_passports? || !passport_chip_offer.top_suggestion?
+        idv_hybrid_mobile_passport_chip_path(placement: 'top_suggestion')
+      end
+
+      def passport_chip_offer_flow_path
+        'hybrid'
       end
 
       def analytics_arguments
