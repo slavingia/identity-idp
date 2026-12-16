@@ -1540,9 +1540,10 @@ module AnalyticsEvents
     )
   end
 
+  # @param [String, nil] via Whether they used the page's button or navigated away
   # The person left the page that offers a wallet ID, to choose another kind of ID
-  def idv_digital_id_left(**extra)
-    track_event(:idv_digital_id_left, **extra)
+  def idv_digital_id_left(via: nil, **extra)
+    track_event(:idv_digital_id_left, via:, **extra)
   end
 
   # @param ["web","app"] source Whether a browser or the native app will ask the wallet
@@ -4899,6 +4900,11 @@ module AnalyticsEvents
     )
   end
 
+  # A signed-in native app was given the capture session for the document step
+  def idv_native_app_document_step_offered(**extra)
+    track_event(:idv_native_app_document_step_offered, **extra)
+  end
+
   # @param [Integer] failed_capture_attempts Number of failed Acuant SDK attempts
   # @param [Integer] failed_submission_attempts Number of failed Acuant doc submissions
   # @param [String] field Image form field
@@ -4930,9 +4936,10 @@ module AnalyticsEvents
 
   # @param [String, nil] placement Where the person had taken the offer
   # @param [String, nil] flow_path Whether they were in the standard or the hybrid flow
+  # @param [String, nil] via Whether they used the page's button or navigated away
   # The person left the page that sends them to the native app, for where they came from
-  def idv_passport_chip_left(placement: nil, flow_path: nil, **extra)
-    track_event(:idv_passport_chip_left, placement:, flow_path:, **extra)
+  def idv_passport_chip_left(placement: nil, flow_path: nil, via: nil, **extra)
+    track_event(:idv_passport_chip_left, placement:, flow_path:, via:, **extra)
   end
 
   # @param [String] placement Where the offer was shown: top_suggestion, choose_id_link,

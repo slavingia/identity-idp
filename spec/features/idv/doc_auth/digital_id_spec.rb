@@ -112,7 +112,7 @@ RSpec.feature 'wallet ID step' do
 
     after { reload_ab_tests_with_real_config }
 
-    it 'keeps one suggestion above the choices, and the wallet link under them' do
+    it 'keeps one small suggestion above the choices, and the wallet link under them' do
       body = page.html
       suggestion = body.index(t('doc_auth.passport_chip.suggestion.heading'))
       choices = body.index('doc_auth[choose_id_type_preference]')
@@ -120,22 +120,48 @@ RSpec.feature 'wallet ID step' do
 
       expect(suggestion).to be < choices
       expect(choices).to be < wallet_link
+      expect(page).to have_css(
+        'a', text: t('doc_auth.passport_chip.suggestion.button', app_name: APP_NAME), count: 1
+      )
+      expect(page).not_to have_content('Apple Wallet')
+    end
+
+    it 'says on the page for the app that the app also takes an ID from Apple Wallet' do
+      click_on t('doc_auth.passport_chip.suggestion.button', app_name: APP_NAME)
+
       expect(page).to have_content(
         t('doc_auth.passport_chip.suggestion.info_with_wallet', app_name: APP_NAME),
       )
-      expect(page).to have_css('a', text: t('doc_auth.passport_chip.suggestion.button'), count: 1)
     end
 
     context 'when the app cannot present an ID from Apple Wallet to this server' do
       let(:apple_wallet) { false }
 
       it 'does not say that it can' do
+        click_on t('doc_auth.passport_chip.suggestion.button', app_name: APP_NAME)
+
         expect(page).to have_content(
           t('doc_auth.passport_chip.suggestion.info', app_name: APP_NAME),
         )
         expect(page).not_to have_content('Apple Wallet')
       end
     end
+  end
+
+  it 'goes back to the choices when the browser goes back, with the link withdrawn' do
+    click_on t('doc_auth.digital_id.choose_link')
+    withdrawn = DocumentCaptureSession.last
+
+    visit idv_link_sent_path
+    expect(page).to have_current_path(idv_digital_id_path)
+    expect(page).not_to have_content(t('doc_auth.headings.text_message'))
+
+    visit idv_choose_id_type_path
+
+    expect(page).to have_current_path(idv_choose_id_type_path)
+    expect(page).to have_content(t('doc_auth.headings.choose_id_type'))
+    expect(withdrawn.reload.cancelled_at).to be_present
+    expect(DocumentCaptureSession.last.uuid).not_to eq(withdrawn.uuid)
   end
 
   def app_endpoint_status(uuid)

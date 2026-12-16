@@ -6,12 +6,15 @@ module Idv
     include DocumentCaptureConcern
     include IdvStepConcern
     include StepIndicatorConcern
+    include Idv::PassportChipLeaveConcern
+    include Idv::DigitalIdLeaveConcern
 
     before_action -> do
       confirm_not_rate_limited(check_last_submission: true)
     end
 
     before_action :confirm_step_allowed
+    before_action :confirm_a_link_was_sent, only: :show
 
     def show
       analytics.idv_doc_auth_link_sent_visited(**analytics_arguments)
@@ -43,6 +46,8 @@ module Idv
       # to fetch them again here to add the PII to this session
       handle_document_verification_success
       idv_session.redo_document_capture = nil
+      finish_passport_chip_hand_off
+      finish_digital_id_hand_off
 
       redirect_to idv_ssn_url
     end
@@ -70,6 +75,17 @@ module Idv
 
     private
 
+    # The path that waits for a phone is also the one that waits for the
+    # native app. This page says a message was sent to a phone, which is not
+    # so for a person who was handed to the app, so they are shown that page.
+    def confirm_a_link_was_sent
+      if passport_chip_hand_off_pending?
+        redirect_to idv_passport_chip_url
+      elsif digital_id_hand_off_pending?
+        redirect_to idv_digital_id_url
+      end
+    end
+
     def analytics_arguments
       {
         step: 'link_sent',
@@ -89,8 +105,14 @@ module Idv
       failure(I18n.t('doc_auth.errors.document_capture_canceled'))
     end
 
+    # A browser stays on the page it has. A native app asked for a page, and
+    # is given this one again with the reason.
     def render_step_incomplete_error
       failure(I18n.t('doc_auth.errors.phone_step_incomplete'))
+      return if !native_app_page_requested?
+
+      flash.now[:error] = I18n.t('doc_auth.errors.phone_step_incomplete')
+      render :show, locals: extra_view_variables
     end
 
     def take_photo_with_phone_successful?

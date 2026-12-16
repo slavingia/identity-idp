@@ -807,15 +807,17 @@ doc_auth.passport_chip.get_app_info: The app reads the chip in your passport and
 doc_auth.passport_chip.get_app_ios: Get the app on the App Store
 doc_auth.passport_chip.heading: Read your passport’s chip with the %{app_name} app
 doc_auth.passport_chip.info: Your passport has a chip that holds a signed copy of its photo page. The app reads the chip, and this page continues when it is done.
+doc_auth.passport_chip.info_hybrid: Your passport has a chip that holds a signed copy of its photo page. The app reads the chip and sends the result here.
+doc_auth.passport_chip.not_read_yet: The app has not sent a passport read yet. Open the app and scan your passport, then tap Continue.
 doc_auth.passport_chip.other_ways: Use a different way to verify your ID
 doc_auth.passport_chip.qr_alt: QR code that opens the %{app_name} app
 doc_auth.passport_chip.recovery_link: Scan your passport’s chip instead
 doc_auth.passport_chip.scan: Scan this code with your phone’s camera to open the app.
-doc_auth.passport_chip.suggestion.button: Scan passport chip
+doc_auth.passport_chip.suggestion.button: Scan its chip with the %{app_name} app
 doc_auth.passport_chip.suggestion.heading: Have a U.S. passport?
 doc_auth.passport_chip.suggestion.info: The %{app_name} app supports passport chip scanning, with more coming soon.
 doc_auth.passport_chip.suggestion.info_with_wallet: The %{app_name} app supports passport chip scanning, Digital ID in Apple Wallet, and more coming soon.
-doc_auth.passport_chip.waiting_hybrid: When the app has finished, tap Continue here, then go back to your computer to finish verifying your identity.
+doc_auth.passport_chip.waiting_hybrid: When the app has read your passport, come back to this page and tap Continue. Then go back to your computer to finish verifying your identity.
 doc_auth.passport_chip.waiting_no_polling: When the app has finished, click Continue here to finish verifying your identity.
 doc_auth.passport_chip.waiting_polling: The next step will load automatically after the app has read your passport.
 doc_auth.rate_limit_warning_html.one: You can try <strong>1 more time.</strong> Then you must wait 6 hours before trying again.

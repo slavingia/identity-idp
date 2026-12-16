@@ -36,7 +36,7 @@ RSpec.describe Idv::HybridMobile::PassportChipController do
         "/verify/passport_chip?document-capture-session=#{document_capture_session.uuid}",
       )
       expect(document_capture_session.reload.document_type_requested)
-        .to eq(Idp::Constants::DocumentTypes::PASSPORT)
+        .to eq(Idp::Constants::DocumentTypes::STATE_ID_CARD)
       expect(@analytics).to have_logged_event(
         :idv_passport_chip_visited,
         app_link: false,
@@ -79,6 +79,31 @@ RSpec.describe Idv::HybridMobile::PassportChipController do
     end
   end
 
+  describe '#update' do
+    before { get :show, params: { placement: 'document_capture_troubleshooting' } }
+
+    it 'stays on the page and says so when no read has been accepted' do
+      put :update
+
+      expect(response).to redirect_to(idv_hybrid_mobile_passport_chip_url)
+      expect(flash[:error]).to eq(t('doc_auth.passport_chip.not_read_yet'))
+
+      get :show
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(t('doc_auth.passport_chip.waiting_hybrid'))
+    end
+
+    it 'goes on to the page that sends the person back to their computer after a read' do
+      document_capture_session.store_result_from_response(
+        DocAuth::Response.new(success: true), attempt: 1
+      )
+
+      put :update
+
+      expect(response).to redirect_to(idv_hybrid_mobile_capture_complete_url)
+    end
+  end
+
   describe '#destroy' do
     it 'returns to photographing the ID that was chosen, with the same capture session' do
       get :show, params: { placement: 'document_capture_troubleshooting' }
@@ -91,7 +116,7 @@ RSpec.describe Idv::HybridMobile::PassportChipController do
       expect(session[:document_capture_session_uuid]).to eq(document_capture_session.uuid)
       expect(@analytics).to have_logged_event(
         :idv_passport_chip_left,
-        placement: 'document_capture_troubleshooting', flow_path: 'hybrid',
+        placement: 'document_capture_troubleshooting', flow_path: 'hybrid', via: 'button',
       )
     end
 

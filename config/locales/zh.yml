@@ -818,15 +818,17 @@ doc_auth.passport_chip.get_app_info: 该应用读取你护照中的芯片，并�
 doc_auth.passport_chip.get_app_ios: 在 App Store 获取应用
 doc_auth.passport_chip.heading: 用 %{app_name} 应用读取护照芯片
 doc_auth.passport_chip.info: 你的护照中有一个芯片，保存着照片页的签名副本。应用读取芯片后，本页面会继续。
+doc_auth.passport_chip.info_hybrid: 你的护照内有一枚芯片，其中存有护照照片页的签名副本。应用会读取芯片并将结果发送到这里。
+doc_auth.passport_chip.not_read_yet: 应用尚未发送护照读取结果。请打开应用并扫描你的护照，然后点按“继续”。
 doc_auth.passport_chip.other_ways: 使用其他方式验证身份证件
 doc_auth.passport_chip.qr_alt: 用于打开 %{app_name} 应用的二维码
 doc_auth.passport_chip.recovery_link: 改为扫描护照芯片
 doc_auth.passport_chip.scan: 用手机相机扫描此二维码以打开应用。
-doc_auth.passport_chip.suggestion.button: 扫描护照芯片
+doc_auth.passport_chip.suggestion.button: 使用 %{app_name} 应用扫描其芯片
 doc_auth.passport_chip.suggestion.heading: 有美国护照吗？
 doc_auth.passport_chip.suggestion.info: '%{app_name} 应用支持扫描护照芯片，更多功能即将推出。'
 doc_auth.passport_chip.suggestion.info_with_wallet: '%{app_name} 应用支持扫描护照芯片和 Apple 钱包中的数字身份证件，更多功能即将推出。'
-doc_auth.passport_chip.waiting_hybrid: 应用程序完成后，在这里点按“继续”，然后回到你的电脑上完成验证身份。
+doc_auth.passport_chip.waiting_hybrid: 应用读取你的护照后，请回到此页面并点按“继续”。然后回到你的电脑完成身份验证。
 doc_auth.passport_chip.waiting_no_polling: 应用程序完成后，在这里点击“继续”，完成验证身份。
 doc_auth.passport_chip.waiting_polling: 应用程序读取你的护照后，下一步将会自动加载。
 doc_auth.rate_limit_warning_html.one: 您可以再试<strong>1次。</strong>然后您必须等6个小时才能再试。

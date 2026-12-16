@@ -11,10 +11,9 @@ module Idv
     include RenderConditionConcern
     include Idv::AvailabilityConcern
     include IdvStepConcern
-    include Idv::ReplaceCaptureSessionConcern
+    include Idv::DigitalIdLeaveConcern
     include Idv::DigitalIdResultConcern
 
-    REQUEST_SESSION_KEY = :digital_id_request
     PROTOCOLS = {
       'org-iso-mdoc' => 'org_iso_mdoc',
       'openid4vp-v1-signed' => 'openid4vp_dc_api',
@@ -30,6 +29,7 @@ module Idv
       document_capture_session.request_wallet_id!
       document_capture_session.update!(requested_at: Time.zone.now)
       idv_session.flow_path = 'hybrid'
+      begin_digital_id_hand_off
       analytics.idv_digital_id_visited(app_link: false)
 
       @web_formats = DigitalId::Config.web_formats
@@ -71,14 +71,9 @@ module Idv
       end
     end
 
-    # Leaves this page for the choice of ID. Showing it put the session on the
-    # path that waits for a phone, and the choice is only shown off that path,
-    # so this puts it back and withdraws the link.
+    # Leaves this page for the choice of ID
     def destroy
-      session.delete(REQUEST_SESSION_KEY)
-      replace_document_capture_session(document_capture_session)
-      idv_session.flow_path = 'standard'
-      analytics.idv_digital_id_left
+      leave_digital_id_hand_off(via: 'button')
 
       redirect_to idv_choose_id_type_url
     end
