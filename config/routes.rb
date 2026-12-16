@@ -492,6 +492,7 @@ Rails.application.routes.draw do
       get '/hybrid_mobile/choose_id_type' => 'hybrid_mobile/choose_id_type#show'
       put '/hybrid_mobile/choose_id_type' => 'hybrid_mobile/choose_id_type#update'
       get '/hybrid_mobile/passport_chip' => 'hybrid_mobile/passport_chip#show'
+      put '/hybrid_mobile/passport_chip' => 'hybrid_mobile/passport_chip#update'
       delete '/hybrid_mobile/passport_chip' => 'hybrid_mobile/passport_chip#destroy'
       get '/hybrid_handoff' => 'hybrid_handoff#show'
       get '/phone_required' => 'phone_required#show'
@@ -551,6 +552,10 @@ Rails.application.routes.draw do
       put '/in_person/choose_id_type' => 'in_person/choose_id_type#update'
       get '/in_person/ready_to_verify' => 'in_person/ready_to_verify#show',
           as: :in_person_ready_to_verify
+      get '/in_person/usps_locations' => 'in_person/location#show', as: :in_person_location
+      put '/in_person/location' => 'in_person/location#update', as: :in_person_location_choice
+      post '/in_person/location/search' => 'in_person/location#search',
+           as: :in_person_location_search
       post '/in_person/usps_locations' => 'in_person/usps_locations#index'
       put '/in_person/usps_locations' => 'in_person/usps_locations#update'
       get '/in_person/passport' => 'in_person/passport#show'

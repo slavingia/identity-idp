@@ -426,6 +426,7 @@ native_app_attestation_allow_development: false
 native_app_attestation_android_root_certificates: '[]'
 native_app_attestation_enabled: false
 native_app_attestation_satisfies_recaptcha: false
+native_app_document_step_enabled: false
 native_app_ios_app_ids: '[]'
 native_app_page_json_enabled: false
 nds_look_and_feel_allowed_sp_issuers: '[]'

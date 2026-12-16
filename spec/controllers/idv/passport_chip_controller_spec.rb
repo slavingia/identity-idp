@@ -39,13 +39,28 @@ RSpec.describe Idv::PassportChipController do
       )
     end
 
-    it 'does not record a placement it does not know' do
-      get :show, params: { placement: 'elsewhere' }
+    context 'with the page drawn' do
+      render_views
 
-      expect(@analytics).to have_logged_event(
-        :idv_passport_chip_visited,
-        app_link: false, platform: 'iphone', flow_path: 'standard',
-      )
+      it 'names only the store an iPhone has' do
+        allow(IdentityConfig.store).to receive_messages(
+          passport_chip_app_store_url: 'https://apps.example.com/app',
+          passport_chip_play_store_url: 'https://play.example.com/app',
+        )
+        get :show, params: { placement: 'top_suggestion' }
+
+        expect(response.body).to include('https://apps.example.com/app')
+        expect(response.body).not_to include('https://play.example.com/app')
+      end
+    end
+
+    it 'is not shown for a placement it does not know, or for none' do
+      get :show, params: { placement: 'elsewhere' }
+      expect(response).to redirect_to(idv_choose_id_type_url)
+
+      get :show
+      expect(response).to redirect_to(idv_choose_id_type_url)
+      expect(@analytics).not_to have_logged_event(:idv_passport_chip_visited)
     end
 
     {
@@ -71,8 +86,21 @@ RSpec.describe Idv::PassportChipController do
       let(:user_agent) { PassportChipOfferHelper::DESKTOP_USER_AGENT }
       let(:platforms) { %w[iphone desktop] }
 
-      it 'is shown' do
-        get :show
+      render_views
+
+      it 'names both stores, since the phone could be either' do
+        allow(IdentityConfig.store).to receive_messages(
+          passport_chip_app_store_url: 'https://apps.example.com/app',
+          passport_chip_play_store_url: 'https://play.example.com/app',
+        )
+        get :show, params: { placement: 'choose_id_link' }
+
+        expect(response.body).to include('https://apps.example.com/app')
+        expect(response.body).to include('https://play.example.com/app')
+      end
+
+      it 'is shown from the link under the choices' do
+        get :show, params: { placement: 'choose_id_link' }
 
         expect(response).to have_http_status(:ok)
       end
@@ -96,7 +124,7 @@ RSpec.describe Idv::PassportChipController do
 
       expect(response).to redirect_to(idv_choose_id_type_url)
       expect(@analytics).to have_logged_event(
-        :idv_passport_chip_left, placement: 'top_suggestion', flow_path: 'standard'
+        :idv_passport_chip_left, placement: 'top_suggestion', flow_path: 'standard', via: 'button'
       )
     end
 

@@ -28,6 +28,21 @@ module Idv
 
       private
 
+      # What the page draws as a barcode, and what goes with it, for a native
+      # app to draw itself: the barcode is this code in Code 128.
+      def native_app_page_data
+        return {} if enrollment.nil?
+
+        {
+          in_person: {
+            enrollment_code: enrollment.enrollment_code,
+            barcode_format: 'code128',
+            due_date: enrollment.due_date&.iso8601,
+            location: enrollment.selected_location_details,
+          },
+        }
+      end
+
       def confirm_in_person_session
         redirect_to account_url unless enrollment.present?
       end

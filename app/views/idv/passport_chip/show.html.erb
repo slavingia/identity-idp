@@ -12,6 +12,7 @@
 <%= render PageHeadingComponent.new.with_content(t('doc_auth.passport_chip.heading', app_name: APP_NAME)) %>
 
 <p><%= t('doc_auth.passport_chip.info') %></p>
+<p><%= t('doc_auth.passport_chip.suggestion.info', app_name: APP_NAME) %></p>
 
 <p class="display-none tablet:display-block"><%= t('doc_auth.passport_chip.scan') %></p>
 <%= image_tag @qr_code, width: 240, height: 240, alt: t('doc_auth.passport_chip.qr_alt', app_name: APP_NAME), class: 'display-none tablet:display-block' %>

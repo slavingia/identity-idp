@@ -96,6 +96,7 @@ account.links.regenerate_personal_key: Restablecer
 account.login.forced_reauthentication_notice_html: '<strong>%{sp_name}</strong> requiere que vuelva a ingresar su correo electrónico y contraseña.'
 account.login.forgot_password: ¿Olvidó su contraseña?
 account.login.piv_cac: Inicie sesión con su identificación de empleado gubernamental
+account.login.piv_cac_on_website: '¿PIV o CAC? Inicie sesión en el sitio web.'
 account.login.tab_navigation: Pestañas para creación de cuentas
 account.navigation.add_authentication_apps: Agregar aplicaciones de autenticación
 account.navigation.add_email: Agregar dirección de correo electrónico
@@ -807,14 +808,16 @@ doc_auth.passport_chip.get_app_info: La aplicación lee el chip de su pasaporte 
 doc_auth.passport_chip.get_app_ios: Obtener la aplicación en el App Store
 doc_auth.passport_chip.heading: Lea el chip de su pasaporte con la aplicación de %{app_name}
 doc_auth.passport_chip.info: Su pasaporte tiene un chip que guarda una copia firmada de la página con su foto. La aplicación lee el chip y esta página continúa cuando termina.
+doc_auth.passport_chip.info_hybrid: Su pasaporte tiene un chip que contiene una copia firmada de la página de la foto. La aplicación lee el chip y envía el resultado aquí.
+doc_auth.passport_chip.not_read_yet: La aplicación aún no ha enviado la lectura del pasaporte. Abra la aplicación y escanee su pasaporte; luego pulse Continuar.
 doc_auth.passport_chip.other_ways: Usar otra forma de verificar su identificación
 doc_auth.passport_chip.qr_alt: Código QR que abre la aplicación de %{app_name}
 doc_auth.passport_chip.recovery_link: Escanear el chip de su pasaporte en su lugar
 doc_auth.passport_chip.scan: Escanee este código con la cámara de su teléfono para abrir la aplicación.
-doc_auth.passport_chip.suggestion.button: Escanear el chip del pasaporte
+doc_auth.passport_chip.suggestion.button: Escanee su chip con la aplicación de %{app_name}
 doc_auth.passport_chip.suggestion.heading: ¿Tiene un pasaporte estadounidense?
 doc_auth.passport_chip.suggestion.info: La aplicación de %{app_name} permite escanear el chip del pasaporte, y pronto ofrecerá más.
-doc_auth.passport_chip.waiting_hybrid: Cuando la aplicación haya terminado, toque “Continuar” aquí y luego regrese a su computadora para terminar la verificación de su identidad.
+doc_auth.passport_chip.waiting_hybrid: Cuando la aplicación haya leído su pasaporte, vuelva a esta página y pulse Continuar. Luego regrese a su computadora para terminar de verificar su identidad.
 doc_auth.passport_chip.waiting_no_polling: Cuando la aplicación haya terminado, haga clic en “Continuar” para terminar la verificación de su identidad.
 doc_auth.passport_chip.waiting_polling: El siguiente paso se cargará automáticamente después de que la aplicación haya leído su pasaporte.
 doc_auth.rate_limit_warning_html.one: Puede intentarlo <strong>una vez más.</strong> Luego debe esperar 6 horas antes de volver a intentarlo.
@@ -1432,6 +1435,7 @@ in_person_proofing.body.location.po_search.continue_button: Continuar
 in_person_proofing.body.location.po_search.is_searching_message: Buscando oficinas de correos…
 in_person_proofing.body.location.po_search.none_found: Lo sentimos, no hay oficinas de correos participantes a menos de 50 millas de %{address}.
 in_person_proofing.body.location.po_search.none_found_tip: Puede buscar usando una dirección diferente, o agregue fotos de su identificación para intentar verificar su identidad en línea de nuevo.
+in_person_proofing.body.location.po_search.one_line_hint: 'Ingrese la calle, la ciudad, el estado y el código postal. Por ejemplo: 100 Main St, Helena, MT 59601'
 in_person_proofing.body.location.po_search.po_search_about: Puede verificar su identidad en persona en una oficina de correos participante de los Estados Unidos.
 in_person_proofing.body.location.po_search.results_description.one: Hay una oficina de correos participante a menos de 50 millas de %{address}.
 in_person_proofing.body.location.po_search.results_description.other: Hay %{count} oficinas de correos participantes a menos de 50 millas de %{address}.

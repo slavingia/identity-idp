@@ -25,8 +25,47 @@ module NativeAppPageConcern
       controller_path:,
       path: request.path,
       csrf_token: form_authenticity_token,
+      host: request.host,
+      capture: native_app_page_capture,
+      extra_data: native_app_page_account_data.merge(native_app_page_data),
+      extra_links: native_app_page_links,
     )
     response.body = page.to_json
     response.content_type = 'application/json'
+  end
+
+  # The step an app does itself in place of this page. Overridden where there is one.
+  def native_app_page_capture
+    nil
+  end
+
+  # What a controller adds to its page's data. Overridden where there is any.
+  def native_app_page_data
+    {}
+  end
+
+  # Links a controller adds to its page's own. Overridden where there are any.
+  def native_app_page_links
+    []
+  end
+
+  # What the person still has to do to finish verifying, when it is done elsewhere
+  def native_app_page_pending
+    if current_user.pending_in_person_enrollment
+      'in_person'
+    elsif current_user.gpo_verification_pending_profile?
+      'letter'
+    end
+  end
+
+  def native_app_page_account_data
+    return {} if !respond_to?(:user_fully_authenticated?, true) || !user_fully_authenticated?
+
+    {
+      email: current_user.last_sign_in_email_address&.email,
+      identity_verified: current_user.identity_verified?,
+      session_expires_in: IdentityConfig.store.session_timeout_in_seconds,
+      pending: native_app_page_pending,
+    }.compact
   end
 end

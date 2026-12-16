@@ -5,9 +5,12 @@ module Idv
     include Idv::AvailabilityConcern
     include IdvStepConcern
     include StepIndicatorConcern
+    include NativeAppDocumentStepConcern
     include Idv::ChooseIdTypeConcern
     include Idv::PassportChipOfferConcern
+    include Idv::PassportChipLeaveConcern
 
+    before_action :leave_pending_passport_chip_hand_off
     before_action :confirm_step_allowed
 
     def show
