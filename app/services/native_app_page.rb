@@ -27,6 +27,7 @@ class NativeAppPage
     'idv/in_person/address' => 'idv_in_person_address',
     'idv/in_person/choose_id_type' => 'idv_in_person_choose_id',
     'idv/in_person/passport' => 'idv_in_person_passport',
+    'idv/in_person/location' => 'idv_in_person_location',
     'idv/in_person/ready_to_verify' => 'idv_in_person_ready',
     'idv/in_person/ssn' => 'idv_ssn',
     'idv/in_person/state_id' => 'idv_in_person_state_id',
@@ -79,7 +80,7 @@ class NativeAppPage
   SCRIPT_SELECTOR = '#document-capture-form'
 
   FIELD_TYPES = %w[
-    checkbox date email hidden number password radio select tel text textarea
+    checkbox date email hidden lookup number password radio select tel text textarea
   ].freeze
 
   # The same choices the website's own script makes when it asks a browser
@@ -95,14 +96,19 @@ class NativeAppPage
     'code' => /(\A|\[)(code|otp|personal_key|backup_code)\]?\z/,
   }.freeze
 
-  BODY_SELECTOR = 'h2, h3, p, ul, ol, dl, code, .personal-key-block'
+  # A government employee ID is not offered to an app: see SCRIPT_CONTROLLERS
+  NOT_OFFERED_PATH = %r{/piv_cac(\z|[/_?])|/present_piv_cac}
+  NOT_OFFERED_VALUES = %w[piv_cac].freeze
+
+  BODY_SELECTOR = 'h2, h3, p, ul, ol, dl, code, .personal-key-block, [role="figure"]'
   BODY_EXCLUDED = 'label, legend, button, select, nav, lg-step-indicator, ' \
                   '.usa-alert, [role="alert"], .usa-hint, .usa-error-message, [hidden]'
   UNSEEN_SELECTOR = '.usa-sr-only'
   NOT_CONTENT_SELECTOR = 'noscript, script, style, template'
   CHOICE_HINT_SELECTOR = '.usa-checkbox__label-description, .usa-radio__label-description'
   SUBMIT_SELECTOR = 'button[type="submit"], button:not([type]), input[type="submit"]'
-  SECONDARY_BUTTON = /usa-button--(unstyled|outline)/
+  SECONDARY_BUTTON = /usa-button--(unstyled|outline|tertiary)/
+  DANGER_BUTTON = /usa-button--danger|account__danger-action/
 
   FIELD_SELECTOR = 'input[name], select[name], textarea[name]'
   ALERT_SELECTOR = '[role="alert"], .usa-alert'
@@ -110,8 +116,9 @@ class NativeAppPage
 
   # @param [Hash, nil] capture The document step an app does itself, when this is it
   # @param [Hash] extra_data What the controller adds to the page's data
+  # @param [Array<Hash>] extra_links Links the controller adds to the page's own
   def initialize(html:, controller_path:, path:, csrf_token:, host: nil, capture: nil,
-                 extra_data: {})
+                 extra_data: {}, extra_links: [])
     @html = html
     @controller_path = controller_path
     @path = path
@@ -119,6 +126,7 @@ class NativeAppPage
     @host = host
     @capture = capture
     @extra_data = extra_data
+    @extra_links = extra_links.map { |link| { external: external?(link[:href]), **link } }
   end
 
   def as_json(*)
@@ -152,15 +160,16 @@ class NativeAppPage
   end
 
   # What a native passkey API needs to do what the page's script does in a
-  # browser, in the JSON form of the WebAuthn options, and which of the form's
-  # fields each part of the answer is posted in.
+  # browser, and the name of the form field each part of the answer is posted
+  # in, encoded the way the page's script encodes it.
   def webauthn
     webauthn_assertion || webauthn_registration
   end
 
   private
 
-  attr_reader :html, :controller_path, :path, :csrf_token, :host, :capture, :extra_data
+  attr_reader :html, :controller_path, :path, :csrf_token, :host, :capture, :extra_data,
+              :extra_links
 
   def document
     @document ||= Nokogiri::HTML5(html)
@@ -183,7 +192,9 @@ class NativeAppPage
   end
 
   def form_data(form)
-    fields = form.css(FIELD_SELECTOR).map { |field| field_data(field) }
+    fields = form.css(FIELD_SELECTOR).filter_map do |field|
+      field_data(field) if !not_offered?(field)
+    end
     method_override = fields.find { |field| field[:name] == '_method' }
 
     {
@@ -196,8 +207,13 @@ class NativeAppPage
     }
   end
 
+  def not_offered?(field)
+    %w[radio checkbox].include?(field['type']) && NOT_OFFERED_VALUES.include?(field['value'])
+  end
+
   def field_data(field)
     type = field.name == 'input' ? (field['type'] || 'text') : field.name
+    type = 'lookup' if field['data-lookup-path']
     base = {
       name: field['name'],
       type:,
@@ -230,6 +246,7 @@ class NativeAppPage
       max_length: field['maxlength']&.to_i,
       required: field.key?('required') || field['aria-required'] == 'true',
       options: options_of(field),
+      lookup: lookup_of(field),
     }.compact
   end
 
@@ -287,6 +304,12 @@ class NativeAppPage
       ('phone' if type == 'tel')
   end
 
+  # A field whose choices come from a search the server runs
+  def lookup_of(field)
+    return if field['data-lookup-path'].blank?
+    { path: field['data-lookup-path'], param: field['data-lookup-param'] }
+  end
+
   def options_of(field)
     return if field.name != 'select'
     field.css('option').map { |option| { value: option['value'].to_s, label: text_of(option) } }
@@ -294,8 +317,9 @@ class NativeAppPage
 
   def submits(form)
     buttons = form.css(SUBMIT_SELECTOR)
-    primary = buttons.find { |button| !button['class'].to_s.match?(SECONDARY_BUTTON) } ||
-              buttons.first
+    primary = buttons.find do |button|
+      !button['class'].to_s.match?(Regexp.union(SECONDARY_BUTTON, DANGER_BUTTON))
+    end || buttons.find { |button| !button['class'].to_s.match?(DANGER_BUTTON) }
 
     buttons.map do |button|
       {
@@ -320,9 +344,19 @@ class NativeAppPage
   end
 
   def body
-    scope.css(BODY_SELECTOR).filter_map do |node|
+    blocks = scope.css(BODY_SELECTOR).filter_map do |node|
       next if node.matches?(BODY_EXCLUDED) || nested_in_body_block?(node)
       body_block(node)
+    end
+    blocks << { type: 'text', text: I18n.t('account.login.piv_cac_on_website') } if piv_cac_offered?
+    blocks
+  end
+
+  # The website's sign-in page offers a government employee ID, which an app
+  # does not: it says where to go instead
+  def piv_cac_offered?
+    screen == 'sign_in' && scope.css('a[href]').any? do |link|
+      link['href'].match?(NOT_OFFERED_PATH)
     end
   end
 
@@ -334,6 +368,7 @@ class NativeAppPage
 
   def body_block(node)
     return personal_key_block(node) if node.matches?('.personal-key-block')
+    return barcode_block(node) if node.matches?('[role="figure"]')
 
     case node.name
     when 'h2', 'h3'
@@ -359,6 +394,13 @@ class NativeAppPage
     { type: 'code', text: words.join('-') } if words.any?
   end
 
+  # The number the page draws as a Code 128 barcode, for an app to draw itself
+  def barcode_block(node)
+    text = text_of(node)
+    value = text.to_s.gsub(/\D/, '')
+    { type: 'barcode', format: 'code128', value:, text: } if value.present?
+  end
+
   def text_block(type, node)
     text = text_of(node)
     { type:, text: } if text
@@ -369,9 +411,10 @@ class NativeAppPage
       href = link['href'].to_s
       text = text_of(link)
       next if text.nil? || href.start_with?('#') || href.blank?
+      next if href.match?(NOT_OFFERED_PATH)
 
       { text:, href:, external: external?(href) }
-    end
+    end + extra_links
   end
 
   def field_value(field)
@@ -388,30 +431,24 @@ class NativeAppPage
   def webauthn_assertion
     data = webauthn_verification_data
     return if data[:user_challenge].blank?
+    button = scope.at_css('lg-webauthn-verify-button')
 
     {
-      type: 'get',
-      public_key: {
-        challenge: base64url(data[:user_challenge].pack('C*')),
-        rpId: host,
-        allowCredentials: Array(data[:credentials]).map do |credential|
-          {
-            type: 'public-key',
-            id: base64url(Base64.decode64(credential['id'].to_s)),
-            transports: credential['transports'],
-          }.compact
-        end,
-        userVerification: 'discouraged',
-        timeout: WEBAUTHN_TIMEOUT,
-      },
-      answer: {
-        encoding: 'base64',
-        fields: {
-          credential_id: 'rawId',
-          authenticator_data: 'response.authenticatorData',
-          client_data_json: 'response.clientDataJSON',
-          signature: 'response.signature',
-        },
+      kind: 'get',
+      rp_id: host,
+      challenge: base64url(data[:user_challenge].pack('C*')),
+      allow: Array(data[:credentials]).map do |credential|
+        base64url(Base64.decode64(credential['id'].to_s))
+      end,
+      user_verification: 'discouraged',
+      timeout: WEBAUTHN_TIMEOUT,
+      form: form_index(button),
+      encoding: 'base64',
+      fields: {
+        credential_id: 'credential_id',
+        authenticator_data: 'authenticator_data',
+        client_data_json: 'client_data_json',
+        signature: 'signature',
       },
     }
   end
@@ -423,41 +460,37 @@ class NativeAppPage
     value = ->(name) { form.at_css(%(input[name="#{name}"]))&.[]('value').to_s }
     challenge = parse_json(value.call('user_challenge'))
     return if !challenge.is_a?(Array)
-    platform = value.call('platform_authenticator') == 'true'
 
     {
-      type: 'create',
-      public_key: {
-        challenge: base64url(challenge.pack('C*')),
-        rp: { id: host, name: host },
-        user: {
-          id: base64url([value.call('user_id').to_i].pack('Q<')),
-          name: value.call('user_email'),
-          displayName: value.call('user_email'),
-        },
-        pubKeyCredParams: WEBAUTHN_ALGORITHMS.map { |alg| { type: 'public-key', alg: } },
-        timeout: WEBAUTHN_TIMEOUT,
-        attestation: 'none',
-        authenticatorSelection: {
-          userVerification: 'discouraged',
-          authenticatorAttachment: platform ? 'platform' : 'cross-platform',
-          residentKey: platform ? 'preferred' : nil,
-        }.compact,
-        excludeCredentials: value.call('exclude_credentials').split(',').map do |id|
-          { type: 'public-key', id: base64url(Base64.decode64(id)) }
-        end,
+      kind: 'create',
+      rp_id: host,
+      challenge: base64url(challenge.pack('C*')),
+      user: {
+        id: base64url([value.call('user_id').to_i].pack('Q<')),
+        name: value.call('user_email'),
       },
-      answer: {
-        encoding: 'base64',
-        fields: {
-          webauthn_id: 'rawId',
-          attestation_object: 'response.attestationObject',
-          client_data_json: 'response.clientDataJSON',
-          authenticator_data_value: 'the flags byte of the authenticator data, as a number',
-          transports: 'the transports, separated by commas',
-        },
+      exclude: value.call('exclude_credentials').split(',').map do |id|
+        base64url(Base64.decode64(id))
+      end,
+      platform: value.call('platform_authenticator') == 'true',
+      algorithms: WEBAUTHN_ALGORITHMS,
+      user_verification: 'discouraged',
+      timeout: WEBAUTHN_TIMEOUT,
+      form: form_index(form),
+      encoding: 'base64',
+      fields: {
+        credential_id: 'webauthn_id',
+        attestation_object: 'attestation_object',
+        client_data_json: 'client_data_json',
+        authenticator_data_flags: 'authenticator_data_value',
+        transports: 'transports',
       },
     }
+  end
+
+  def form_index(node)
+    form = node.name == 'form' ? node : node.ancestors('form').first
+    scope.css('form').index(form)
   end
 
   def base64url(bytes)
@@ -466,6 +499,7 @@ class NativeAppPage
 
   def external?(href)
     return false if href.start_with?('/') && !href.start_with?('//')
+    return true if !href.match?(%r{\Ahttps?://})
     URI.parse(href).host != host
   rescue URI::InvalidURIError
     true

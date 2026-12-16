@@ -96,6 +96,7 @@ account.links.regenerate_personal_key: Réinitialiser
 account.login.forced_reauthentication_notice_html: '<strong>%{sp_name}</strong> nécessite que vous saisissiez à nouveau votre adresse e-mail et votre mot de passe.'
 account.login.forgot_password: Mot de passe oublié ?
 account.login.piv_cac: Connectez-vous avec votre identifiant d’employé.
+account.login.piv_cac_on_website: PIV ou CAC ? Connectez-vous sur le site Web.
 account.login.tab_navigation: Onglets de création de compte
 account.navigation.add_authentication_apps: Ajouter des applis d’authentification
 account.navigation.add_email: Ajouter une adresse e-mail
@@ -1435,6 +1436,7 @@ in_person_proofing.body.location.po_search.continue_button: Suite
 in_person_proofing.body.location.po_search.is_searching_message: Recherche des bureaux de poste en cours…
 in_person_proofing.body.location.po_search.none_found: Désolé, il n’y a pas de bureaux de poste participants dans un rayon de 50 miles de %{address}
 in_person_proofing.body.location.po_search.none_found_tip: Vous pouvez effectuer une recherche en utilisant une autre adresse, ou ajouter des photos de votre pièce d’identité pour essayer de confirmer à nouveau votre identité en ligne.
+in_person_proofing.body.location.po_search.one_line_hint: 'Saisissez la rue, la ville, l’État et le code postal. Par exemple : 100 Main St, Helena, MT 59601'
 in_person_proofing.body.location.po_search.po_search_about: Vous pouvez confirmer votre identité en personne dans un bureau de poste américain local participant.
 in_person_proofing.body.location.po_search.results_description.one: Il y a 1 bureau de poste participant dans un rayon de 50 miles de %{address}.
 in_person_proofing.body.location.po_search.results_description.other: Il y a %{count} bureaux de poste participants dans un rayon de 50 miles de %{address}.

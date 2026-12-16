@@ -444,17 +444,18 @@ class User < ApplicationRecord
     profile if profile&.password_reset?
   end
 
-  def qrcode(otp_secret_key)
+  def totp_provisioning_uri(otp_secret_key)
     options = {
       issuer: APP_NAME,
       otp_secret_key: otp_secret_key,
       digits: TwoFactorAuthenticatable::OTP_LENGTH,
       interval: IdentityConfig.store.totp_code_interval,
     }
-    url = ROTP::TOTP.new(otp_secret_key, options).provisioning_uri(
-      last_sign_in_email_address.email,
-    )
-    qrcode = RQRCode::QRCode.new(url)
+    ROTP::TOTP.new(otp_secret_key, options).provisioning_uri(last_sign_in_email_address.email)
+  end
+
+  def qrcode(otp_secret_key)
+    qrcode = RQRCode::QRCode.new(totp_provisioning_uri(otp_secret_key))
     qrcode.as_png(size: 240).to_data_url
   end
 

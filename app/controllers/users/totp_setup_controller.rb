@@ -46,6 +46,18 @@ module Users
 
     private
 
+    # The address the page draws as a QR code, which opens an authentication
+    # app on the phone the native app is running on
+    def native_app_page_links
+      return [] if @code.blank?
+      [
+        {
+          text: t('two_factor_authentication.login_options.auth_app'),
+          href: current_user.totp_provisioning_uri(@code),
+        },
+      ]
+    end
+
     def enabled_mfa_methods_count
       MfaContext.new(current_user).enabled_mfa_methods_count
     end

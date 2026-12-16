@@ -17,6 +17,7 @@ module Idv
     before_action :leave_pending_digital_id_hand_off
     before_action :confirm_not_rate_limited, except: [:update, :direct_in_person]
     before_action :confirm_step_allowed, unless: -> { allow_direct_ipp? }
+    before_action :redirect_native_app_to_in_person_location, only: :show
     before_action :update_doc_auth_vendor, only: :show
     before_action :override_csp_to_allow_acuant
     before_action :set_usps_form_presenter

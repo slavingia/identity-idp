@@ -96,6 +96,7 @@ account.links.regenerate_personal_key: Restablecer
 account.login.forced_reauthentication_notice_html: '<strong>%{sp_name}</strong> requiere que vuelva a ingresar su correo electrónico y contraseña.'
 account.login.forgot_password: ¿Olvidó su contraseña?
 account.login.piv_cac: Inicie sesión con su identificación de empleado gubernamental
+account.login.piv_cac_on_website: '¿PIV o CAC? Inicie sesión en el sitio web.'
 account.login.tab_navigation: Pestañas para creación de cuentas
 account.navigation.add_authentication_apps: Agregar aplicaciones de autenticación
 account.navigation.add_email: Agregar dirección de correo electrónico
@@ -1446,6 +1447,7 @@ in_person_proofing.body.location.po_search.continue_button: Continuar
 in_person_proofing.body.location.po_search.is_searching_message: Buscando oficinas de correos…
 in_person_proofing.body.location.po_search.none_found: Lo sentimos, no hay oficinas de correos participantes a menos de 50 millas de %{address}.
 in_person_proofing.body.location.po_search.none_found_tip: Puede buscar usando una dirección diferente, o agregue fotos de su identificación para intentar verificar su identidad en línea de nuevo.
+in_person_proofing.body.location.po_search.one_line_hint: 'Ingrese la calle, la ciudad, el estado y el código postal. Por ejemplo: 100 Main St, Helena, MT 59601'
 in_person_proofing.body.location.po_search.po_search_about: Puede verificar su identidad en persona en una oficina de correos participante de los Estados Unidos.
 in_person_proofing.body.location.po_search.results_description.one: Hay una oficina de correos participante a menos de 50 millas de %{address}.
 in_person_proofing.body.location.po_search.results_description.other: Hay %{count} oficinas de correos participantes a menos de 50 millas de %{address}.

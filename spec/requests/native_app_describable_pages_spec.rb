@@ -93,6 +93,7 @@ RSpec.describe 'pages a native app can draw' do
       /verify/in_person/ready_to_verify
       /verify/in_person/ssn
       /verify/in_person/state_id
+      /verify/in_person/usps_locations
       /verify/in_person/verify_info
       /verify/incode/document_capture
       /verify/incode/document_capture_update
