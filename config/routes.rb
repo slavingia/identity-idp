@@ -492,6 +492,9 @@ Rails.application.routes.draw do
       put '/hybrid_handoff' => 'hybrid_handoff#update'
       get '/choose_id_type' => 'choose_id_type#show'
       put '/choose_id_type' => 'choose_id_type#update'
+      get '/passport_chip' => 'passport_chip_app#show',
+          constraints: ->(request) { request.params['document-capture-session'].present? }
+      get '/passport_chip' => 'passport_chip#show'
       get '/link_sent' => 'link_sent#show'
       put '/link_sent' => 'link_sent#update'
       get '/link_sent/poll' => 'link_sent_poll#show'

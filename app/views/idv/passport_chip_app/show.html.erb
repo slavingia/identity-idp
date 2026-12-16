@@ -1,0 +1,7 @@
+<% self.title = t('doc_auth.passport_chip.get_app_heading', app_name: APP_NAME) %>
+
+<%= render PageHeadingComponent.new.with_content(t('doc_auth.passport_chip.get_app_heading', app_name: APP_NAME)) %>
+
+<p><%= t('doc_auth.passport_chip.get_app_info') %></p>
+
+<%= render 'idv/passport_chip/store_links' %>

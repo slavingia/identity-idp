@@ -788,6 +788,17 @@ doc_auth.instructions.text1: Les autres pièces d’identité ne sont pas accept
 doc_auth.instructions.text2: Vous n’aurez pas besoin de votre carte de sécurité sociale papier.
 doc_auth.instructions.text3: Nous comparons votre numéro de téléphone à vos informations personnelles et vous envoyons un code à usage unique sur votre téléphone.
 doc_auth.instructions.text4: Votre mot de passe s’enregistre et chiffre vos informations personnelles.
+doc_auth.passport_chip.app_link: Ouvrir l’application %{app_name}
+doc_auth.passport_chip.choose_link: Lire la puce de votre passeport avec l’application %{app_name}
+doc_auth.passport_chip.get_app_android: Obtenir l’application sur Google Play
+doc_auth.passport_chip.get_app_heading: Obtenez l’application %{app_name} pour lire la puce de votre passeport
+doc_auth.passport_chip.get_app_info: L’application lit la puce de votre passeport et envoie le résultat au navigateur où vous avez commencé. Installez l’application, puis ouvrez ce lien de nouveau.
+doc_auth.passport_chip.get_app_ios: Obtenir l’application sur l’App Store
+doc_auth.passport_chip.heading: Lisez la puce de votre passeport avec l’application %{app_name}
+doc_auth.passport_chip.info: Votre passeport contient une puce qui conserve une copie signée de la page portant votre photo. L’application lit la puce et cette page continue une fois la lecture terminée.
+doc_auth.passport_chip.other_ways: Utiliser une autre façon de vérifier votre pièce d’identité
+doc_auth.passport_chip.qr_alt: Code QR qui ouvre l’application %{app_name}
+doc_auth.passport_chip.scan: Scannez ce code avec l’appareil photo de votre téléphone pour ouvrir l’application.
 doc_auth.rate_limit_warning_html.one: Vous avez encore <strong>un essai.</strong> Vous devrez ensuite attendre 6 heures avant de réessayer.
 doc_auth.rate_limit_warning_html.other: Vous pouvez encore essayer <strong>%{count} fois de plus.</strong> Ensuite vous devrez ensuite attendre 6 heures avant de réessayer.
 doc_auth.tips.document_capture_hint: Doit être au format JPG ou PNG

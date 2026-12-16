@@ -799,6 +799,17 @@ doc_auth.instructions.text1: 其他形式的身份证件不被接受。我们要
 doc_auth.instructions.text2: 不需要你社会保障卡实体。
 doc_auth.instructions.text3: 我们把你的电话号码与个人信息匹配，并向你的电话发送一个一次性代码。
 doc_auth.instructions.text4: 你的密码对你个人信息进行存储并加密。
+doc_auth.passport_chip.app_link: 打开 %{app_name} 应用
+doc_auth.passport_chip.choose_link: 改用 %{app_name} 应用读取护照芯片
+doc_auth.passport_chip.get_app_android: 在 Google Play 获取应用
+doc_auth.passport_chip.get_app_heading: 获取 %{app_name} 应用以读取护照芯片
+doc_auth.passport_chip.get_app_info: 该应用读取你护照中的芯片，并将结果发送回你开始操作的浏览器。请安装应用，然后再次打开此链接。
+doc_auth.passport_chip.get_app_ios: 在 App Store 获取应用
+doc_auth.passport_chip.heading: 用 %{app_name} 应用读取护照芯片
+doc_auth.passport_chip.info: 你的护照中有一个芯片，保存着照片页的签名副本。应用读取芯片后，本页面会继续。
+doc_auth.passport_chip.other_ways: 使用其他方式验证身份证件
+doc_auth.passport_chip.qr_alt: 用于打开 %{app_name} 应用的二维码
+doc_auth.passport_chip.scan: 用手机相机扫描此二维码以打开应用。
 doc_auth.rate_limit_warning_html.one: 您可以再试<strong>1次。</strong>然后您必须等6个小时才能再试。
 doc_auth.rate_limit_warning_html.other: 您可以再试<strong>%{count}次。</strong>然后您必须等6个小时才能再试。
 doc_auth.tips.document_capture_hint: 必须是 JPG 或 PNG

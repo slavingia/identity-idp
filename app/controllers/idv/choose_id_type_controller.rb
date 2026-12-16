@@ -17,7 +17,7 @@ module Idv
                presenter: Idv::ChooseIdTypePresenter.new,
                form_submit_url: idv_choose_id_type_path,
                show_verify_in_person: in_person_opt_in_available?,
-             ),
+             ).merge(passport_chip_url:),
              layout: true
     end
 
@@ -74,6 +74,11 @@ module Idv
     end
 
     private
+
+    def passport_chip_url
+      return if !IdentityConfig.store.passport_chip_in_app_enabled || disable_passports?
+      idv_passport_chip_path
+    end
 
     def in_person_opt_in_available?
       IdentityConfig.store.in_person_proofing_opt_in_enabled &&

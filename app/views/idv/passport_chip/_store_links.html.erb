@@ -1,0 +1,10 @@
+<% if IdentityConfig.store.passport_chip_app_store_url.present? || IdentityConfig.store.passport_chip_play_store_url.present? %>
+  <ul class="usa-list usa-list--unstyled margin-top-2">
+    <% if IdentityConfig.store.passport_chip_app_store_url.present? %>
+      <li><%= link_to t('doc_auth.passport_chip.get_app_ios'), IdentityConfig.store.passport_chip_app_store_url %></li>
+    <% end %>
+    <% if IdentityConfig.store.passport_chip_play_store_url.present? %>
+      <li><%= link_to t('doc_auth.passport_chip.get_app_android'), IdentityConfig.store.passport_chip_play_store_url %></li>
+    <% end %>
+  </ul>
+<% end %>

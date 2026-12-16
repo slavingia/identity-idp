@@ -1,0 +1,44 @@
+<% self.title = t('doc_auth.passport_chip.heading', app_name: APP_NAME) %>
+
+<%= render PageHeadingComponent.new.with_content(t('doc_auth.passport_chip.heading', app_name: APP_NAME)) %>
+
+<p><%= t('doc_auth.passport_chip.info') %></p>
+
+<p class="display-none tablet:display-block"><%= t('doc_auth.passport_chip.scan') %></p>
+<%= image_tag @qr_code, width: 240, height: 240, alt: t('doc_auth.passport_chip.qr_alt', app_name: APP_NAME), class: 'display-none tablet:display-block' %>
+
+<p class="margin-top-4">
+  <%= link_to t('doc_auth.passport_chip.app_link', app_name: APP_NAME), @app_link, class: 'usa-button usa-button--big usa-button--wide tablet:display-none' %>
+</p>
+
+<%= render 'idv/passport_chip/store_links' %>
+
+<%= render AlertComponent.new(type: :info, class: 'margin-top-4') do %>
+  <% if FeatureManagement.doc_capture_polling_enabled? %>
+    <%= t('doc_auth.info.link_sent_complete_polling') %>
+  <% else %>
+    <%= t('doc_auth.info.link_sent_complete_no_polling') %>
+  <% end %>
+<% end %>
+
+<div class="margin-top-4">
+  <%= button_to(
+        idv_link_sent_url,
+        method: :put,
+        class: 'usa-button usa-button--outline usa-button--wide',
+        form_class: 'link-sent-continue-button-form',
+      ) { t('forms.buttons.continue') } %>
+</div>
+
+<p class="margin-top-4">
+  <%= link_to t('doc_auth.passport_chip.other_ways'), idv_choose_id_type_path %>
+</p>
+
+<% if FeatureManagement.doc_capture_polling_enabled? %>
+  <%= content_tag 'script', '', data: {
+        status_endpoint: idv_link_sent_poll_url,
+      } %>
+  <%= javascript_packs_tag_once 'doc-capture-polling' %>
+<% end %>
+
+<%= render 'idv/doc_auth/cancel', step: 'passport_chip' %>
