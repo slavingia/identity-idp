@@ -2,7 +2,9 @@ require 'rails_helper'
 
 RSpec.describe NativeAppPage do
   subject(:page) do
-    described_class.new(html:, controller_path:, path:, csrf_token: 'token').as_json
+    described_class.new(
+      html:, controller_path:, path:, csrf_token: 'token', host: 'secure.example.gov',
+    ).as_json
   end
 
   let(:controller_path) { 'two_factor_authentication/totp_verification' }
@@ -13,20 +15,64 @@ RSpec.describe NativeAppPage do
         <body>
           <header><form action="/logout" method="post"><input name="x" value="y"></form></header>
           <main>
+            <noscript><h1>Turn on JavaScript</h1></noscript>
+            <lg-step-indicator>
+              <ol>
+                <li class="step-indicator__step step-indicator__step--complete">
+                  <span class="step-indicator__step-title">Getting started</span>
+                  <span class="usa-sr-only">Completed</span></li>
+                <li class="step-indicator__step step-indicator__step--current">
+                  <span class="step-indicator__step-title">Verify your ID</span></li>
+                <li class="step-indicator__step">
+                  <span class="step-indicator__step-title">Secure your account</span></li>
+              </ol>
+            </lg-step-indicator>
             <div class="usa-alert usa-alert--error" role="alert">
               <div class="usa-alert__body"><p class="usa-alert__text">That code is
                 not valid.</p></div>
             </div>
             <h1>Enter your one-time code</h1>
+            <p>Open your app. <a href="/help">Get help<span class="usa-sr-only">(opens
+              new tab)</span></a></p>
+            <h2>What you need</h2>
+            <ul><li>Your phone</li><li>Your app</li></ul>
+            <dl><dt>Name:</dt><dd>FAKEY</dd><dt>State:</dt><dd>MT</dd></dl>
+            <div class="personal-key-block"><strong class="personal-key-block__code">ABCD</strong>
+              <strong class="personal-key-block__code">EFGH</strong></div>
+            <style>.icon { mask: none; }</style>
             <form id="totp" action="/login/two_factor/authenticator" method="post">
               <input type="hidden" name="authenticity_token" value="abc">
-              <input name="code" inputmode="numeric">
-              <span class="usa-error-message">Enter a code</span>
-              <input type="checkbox" name="remember_device" value="true" checked>
-              <select name="language"><option value="en">English</option>
+              <div>
+                <label for="code">One-time code</label>
+                <div class="usa-hint" id="code-hint">Example: 123456</div>
+                <input name="code" id="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}"
+                  autocomplete="one-time-code" required aria-describedby="code-error code-hint">
+                <span class="usa-error-message" id="code-error">Enter a code</span>
+              </div>
+              <div>
+                <label for="ssn">Social Security number</label>
+                <input name="doc_auth[ssn]" id="ssn" type="password">
+                <div class="usa-hint">Example: 123-45-6789</div>
+              </div>
+              <fieldset>
+                <legend>How you get your code</legend>
+                <input type="radio" name="delivery" id="sms" value="sms" checked>
+                <label for="sms">Text message
+                  <span class="usa-radio__label-description">Rates may apply</span></label>
+                <input type="radio" name="delivery" id="voice" value="voice">
+                <label for="voice">Phone call</label>
+              </fieldset>
+              <label><input type="checkbox" name="remember_device" value="true" checked>
+                Remember this browser</label>
+              <select name="language" aria-label="Language"><option value="en">English</option>
                 <option value="es" selected>Español</option></select>
-              <button type="submit">Submit</button>
+              <button type="submit" class="usa-button usa-button--outline" name="resend"
+                value="1">Send another code</button>
+              <button type="submit" class="usa-button usa-button--big">Submit</button>
             </form>
+            <a href="https://secure.example.gov/account">Your account</a>
+            <a href="https://www.example.com/policy">Privacy</a>
+            <a href="#top">Top</a>
           </main>
         </body>
       </html>
@@ -35,28 +81,144 @@ RSpec.describe NativeAppPage do
 
   it 'describes the page inside main' do
     expect(page).to eq(
-      v: 1,
+      v: 2,
       screen: 'totp',
       path: '/login/two_factor/authenticator',
       csrf_token: 'token',
       heading: 'Enter your one-time code',
       alert: 'That code is not valid.',
       errors: ['Enter a code'],
+      step: { current: 2, total: 3, label: 'Verify your ID' },
+      body: [
+        { type: 'text', text: 'Open your app. Get help' },
+        { type: 'heading', text: 'What you need' },
+        { type: 'list', items: ['Your phone', 'Your app'] },
+        { type: 'facts',
+          facts: [{ label: 'Name:', value: 'FAKEY' }, { label: 'State:', value: 'MT' }] },
+        { type: 'code', text: 'ABCD-EFGH' },
+      ],
       forms: [
         {
           id: 'totp',
           action: '/login/two_factor/authenticator',
           method: 'post',
+          legend: 'How you get your code',
           fields: [
             { name: 'authenticity_token', type: 'hidden', value: 'abc', checked: false },
-            { name: 'code', type: 'text', value: '', checked: false },
-            { name: 'remember_device', type: 'checkbox', value: 'true', checked: true },
-            { name: 'language', type: 'select', value: 'es', checked: false },
+            {
+              name: 'code',
+              type: 'text',
+              value: '',
+              checked: false,
+              label: 'One-time code',
+              hint: 'Example: 123456',
+              error: 'Enter a code',
+              mask: 'code',
+              input_mode: 'numeric',
+              pattern: '[0-9]{6}',
+              autocomplete: 'one-time-code',
+              max_length: 6,
+              required: true,
+            },
+            {
+              name: 'doc_auth[ssn]',
+              type: 'password',
+              value: '',
+              checked: false,
+              label: 'Social Security number',
+              hint: 'Example: 123-45-6789',
+              mask: 'ssn',
+              required: false,
+            },
+            {
+              name: 'delivery',
+              type: 'radio',
+              value: 'sms',
+              checked: true,
+              label: 'Text message',
+              hint: 'Rates may apply',
+              group: 'How you get your code',
+              required: false,
+            },
+            {
+              name: 'delivery',
+              type: 'radio',
+              value: 'voice',
+              checked: false,
+              label: 'Phone call',
+              group: 'How you get your code',
+              required: false,
+            },
+            {
+              name: 'remember_device',
+              type: 'checkbox',
+              value: 'true',
+              checked: true,
+              label: 'Remember this browser',
+              required: false,
+            },
+            {
+              name: 'language',
+              type: 'select',
+              value: 'es',
+              checked: false,
+              label: 'Language',
+              required: false,
+              options: [{ value: 'en', label: 'English' }, { value: 'es', label: 'Español' }],
+            },
+          ],
+          submits: [
+            { label: 'Send another code', name: 'resend', value: '1', primary: false },
+            { label: 'Submit', primary: true },
           ],
         },
       ],
+      links: [
+        { text: 'Get help', href: '/help', external: false },
+        { text: 'Your account', href: 'https://secure.example.gov/account', external: false },
+        { text: 'Privacy', href: 'https://www.example.com/policy', external: true },
+      ],
+      script: false,
+      capture: nil,
       data: {},
     )
+  end
+
+  context 'with a page whose work is done by its own script' do
+    let(:controller_path) { 'idv/in_person/address' }
+    let(:html) { '<main><h1>Find a post office</h1></main>' }
+
+    it 'says so' do
+      expect(page).to include(script: true, heading: 'Find a post office')
+    end
+  end
+
+  context 'with a page that holds the document capture form' do
+    let(:controller_path) { 'pages' }
+    let(:html) { '<main><div id="document-capture-form"></div></main>' }
+
+    it 'says it needs its script' do
+      expect(page[:script]).to eq(true)
+    end
+  end
+
+  context 'with a capture session and data from the controller' do
+    subject(:page) do
+      described_class.new(
+        html: '<main></main>', controller_path: 'idv/hybrid_handoff',
+        path: '/verify/hybrid_handoff',
+        csrf_token: 'token', capture: { session: 'uuid', next: '/verify/link_sent' },
+        extra_data: { identity_verified: false }
+      ).as_json
+    end
+
+    it 'carries them' do
+      expect(page).to include(
+        screen: 'idv_document',
+        capture: { session: 'uuid', next: '/verify/link_sent' },
+        data: { identity_verified: false },
+      )
+    end
   end
 
   context 'with a form that overrides its method' do

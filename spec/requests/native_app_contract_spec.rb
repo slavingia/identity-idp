@@ -26,7 +26,7 @@ RSpec.describe 'native app contract' do
       get new_user_session_path, headers: app_headers
 
       expect(response.media_type).to eq('application/json')
-      expect(page).to include('v' => 1, 'screen' => 'sign_in', 'path' => '/')
+      expect(page).to include('v' => 2, 'screen' => 'sign_in', 'path' => '/')
       expect(page['csrf_token']).to be_present
       expect(field_names('/')).to include('user[email]', 'user[password]')
     end
