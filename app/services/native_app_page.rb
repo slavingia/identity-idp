@@ -88,10 +88,15 @@ class NativeAppPage
   WEBAUTHN_ALGORITHMS = [-7, -35, -36, -37, -38, -39, -257].freeze
   WEBAUTHN_TIMEOUT = 800_000
 
+  # The parts of a date that is asked for as three fields each have their own
+  # name, so that a client does not format one part as a whole date.
   MASKS = {
     'ssn' => /\[ssn\]\z/,
     'zip' => /zip/,
-    'date' => /\[dob\]|date_of_birth|\[(month|day|year)\]\z/,
+    'month' => /\[month\]\z/,
+    'day' => /\[day\]\z/,
+    'year' => /\[year\]\z/,
+    'date' => /\[dob\]|date_of_birth/,
     'phone' => /phone\]?\z/,
     'code' => /(\A|\[)(code|otp|personal_key|backup_code)\]?\z/,
   }.freeze
@@ -117,8 +122,9 @@ class NativeAppPage
   # @param [Hash, nil] capture The document step an app does itself, when this is it
   # @param [Hash] extra_data What the controller adds to the page's data
   # @param [Array<Hash>] extra_links Links the controller adds to the page's own
+  # @param [Array<Hash>] extra_forms Forms that are outside the page's main content
   def initialize(html:, controller_path:, path:, csrf_token:, host: nil, capture: nil,
-                 extra_data: {}, extra_links: [])
+                 extra_data: {}, extra_links: [], extra_forms: [])
     @html = html
     @controller_path = controller_path
     @path = path
@@ -126,6 +132,7 @@ class NativeAppPage
     @host = host
     @capture = capture
     @extra_data = extra_data
+    @extra_forms = extra_forms
     @extra_links = extra_links.map { |link| { external: external?(link[:href]), **link } }
   end
 
@@ -140,7 +147,7 @@ class NativeAppPage
       errors: scope.css(ERROR_SELECTOR).filter_map { |node| text_of(node) },
       step:,
       body:,
-      forms: scope.css('form').map { |form| form_data(form) },
+      forms: scope.css('form').map { |form| form_data(form) } + extra_forms,
       links:,
       script: script?,
       webauthn:,
@@ -169,7 +176,7 @@ class NativeAppPage
   private
 
   attr_reader :html, :controller_path, :path, :csrf_token, :host, :capture, :extra_data,
-              :extra_links
+              :extra_links, :extra_forms
 
   def document
     @document ||= Nokogiri::HTML5(html)
@@ -407,14 +414,35 @@ class NativeAppPage
   end
 
   def links
-    scope.css('a[href]').filter_map do |link|
+    link_nodes.filter_map do |link|
       href = link['href'].to_s
       text = text_of(link)
       next if text.nil? || href.start_with?('#') || href.blank?
       next if href.match?(NOT_OFFERED_PATH)
 
-      { text:, href:, external: external?(href) }
-    end + extra_links
+      { text:, label: accessible_name(link, text), href:, external: external?(href) }.compact
+    end.uniq { |link| link.values_at(:href, :text, :label) } + extra_links
+  end
+
+  # The page's own links, then those of the navigation beside an account
+  # page, which is outside the main content
+  def link_nodes
+    own = scope.css('a[href]').to_a
+    return own if scope.name != 'main'
+    own + (document.css('nav a[href]').to_a - own)
+  end
+
+  # What a screen reader is given in place of a link's visible words, where
+  # the page hides those from it because they do not say what the link is for
+  # on their own: one of several that all read "Manage", for one
+  def accessible_name(node, text)
+    replaced = node.at_css('[aria-hidden="true"]')
+    return if replaced.nil? && node['aria-label'].blank?
+
+    spoken = node.dup
+    spoken.css('[aria-hidden="true"]').each(&:remove)
+    name = node['aria-label'].presence || spoken.text.squish.presence
+    name if name != text
   end
 
   def field_value(field)

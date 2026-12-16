@@ -29,6 +29,7 @@ module NativeAppPageConcern
       capture: native_app_page_capture,
       extra_data: native_app_page_account_data.merge(native_app_page_data),
       extra_links: native_app_page_links,
+      extra_forms: native_app_page_forms,
     )
     response.body = page.to_json
     response.content_type = 'application/json'
@@ -56,6 +57,28 @@ module NativeAppPageConcern
     elsif current_user.gpo_verification_pending_profile?
       'letter'
     end
+  end
+
+  # Signing out is a button in the website's header, outside the main
+  # content. A signed-in page's description has it as a form of its own.
+  def native_app_page_forms
+    return [] if !respond_to?(:user_signed_in?, true) || !user_signed_in?
+
+    [
+      {
+        id: 'sign_out',
+        action: logout_path,
+        method: 'delete',
+        legend: nil,
+        fields: [
+          { name: 'authenticity_token',
+            type: 'hidden',
+            value: form_authenticity_token,
+            checked: false },
+        ],
+        submits: [{ label: t('links.sign_out'), primary: false }],
+      },
+    ]
   end
 
   def native_app_page_account_data
