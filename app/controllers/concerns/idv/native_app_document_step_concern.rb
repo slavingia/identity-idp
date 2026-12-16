@@ -7,6 +7,7 @@
 module Idv
   module NativeAppDocumentStepConcern
     extend ActiveSupport::Concern
+    include NativeAppInPersonConcern
 
     private
 

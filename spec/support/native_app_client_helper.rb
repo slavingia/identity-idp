@@ -21,7 +21,24 @@ module NativeAppClientHelper
       get response.location, headers: APP_HEADERS
     end
     expect(response.media_type).to eq('application/json'), -> { response.body.first(400) }
+    app_pages_seen[app_page['path']] = app_page_problems(app_page)
     app_page
+  end
+
+  # Every page this client was shown, with what would stop a native app
+  # drawing it from its description, or nil.
+  def app_pages_seen
+    @app_pages_seen ||= {}
+  end
+
+  def app_page_problems(page)
+    found = []
+    found << 'script' if page['script']
+    fields = page['forms'].flat_map { |form| form['fields'] }
+    unknown = fields.map { |field| field['type'] }.uniq - NativeAppPage::FIELD_TYPES
+    found << "field type #{unknown.join(', ')}" if unknown.any?
+    found << 'form without a button' if page['forms'].any? { |form| form['submits'].empty? }
+    found.join('; ').presence
   end
 
   def app_form(containing: nil, action: nil, button: nil)
