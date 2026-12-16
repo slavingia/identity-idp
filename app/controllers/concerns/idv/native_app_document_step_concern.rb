@@ -12,9 +12,9 @@ module Idv
 
     def native_app_page_capture
       return if !IdentityConfig.store.native_app_document_step_enabled
-      return if document_capture_session.nil?
+      return if document_capture_session.nil? || document_capture_session.cancelled_at
 
-      document_capture_session.update!(requested_at: Time.zone.now, cancelled_at: nil)
+      document_capture_session.update!(requested_at: Time.zone.now)
       idv_session.flow_path = 'hybrid'
       analytics.idv_native_app_document_step_offered
       { session: document_capture_session.uuid, next: idv_link_sent_path }
