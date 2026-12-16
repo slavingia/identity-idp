@@ -6,12 +6,14 @@ module Idv
     include DocumentCaptureConcern
     include IdvStepConcern
     include StepIndicatorConcern
+    include Idv::PassportChipLeaveConcern
 
     before_action -> do
       confirm_not_rate_limited(check_last_submission: true)
     end
 
     before_action :confirm_step_allowed
+    before_action :confirm_a_link_was_sent, only: :show
 
     def show
       analytics.idv_doc_auth_link_sent_visited(**analytics_arguments)
@@ -43,6 +45,7 @@ module Idv
       # to fetch them again here to add the PII to this session
       handle_document_verification_success
       idv_session.redo_document_capture = nil
+      finish_passport_chip_hand_off
 
       redirect_to idv_ssn_url
     end
@@ -69,6 +72,13 @@ module Idv
     end
 
     private
+
+    # The path that waits for a phone is also the one that waits for the
+    # native app. This page says a message was sent to a phone, which is not
+    # so for a person who was handed to the app, so they are shown that page.
+    def confirm_a_link_was_sent
+      redirect_to idv_passport_chip_url if passport_chip_hand_off_pending?
+    end
 
     def analytics_arguments
       {

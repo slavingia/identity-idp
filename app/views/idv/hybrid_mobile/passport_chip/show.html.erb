@@ -11,7 +11,8 @@
 
 <%= render PageHeadingComponent.new.with_content(t('doc_auth.passport_chip.heading', app_name: APP_NAME)) %>
 
-<p><%= t('doc_auth.passport_chip.info') %></p>
+<p><%= t('doc_auth.passport_chip.info_hybrid') %></p>
+<p><%= t('doc_auth.passport_chip.suggestion.info', app_name: APP_NAME) %></p>
 
 <p class="margin-top-4">
   <%= link_to t('doc_auth.passport_chip.app_link', app_name: APP_NAME), @app_link, class: 'usa-button usa-button--big usa-button--wide' %>
@@ -24,7 +25,11 @@
 <% end %>
 
 <div class="margin-top-4">
-  <%= link_to t('forms.buttons.continue'), idv_hybrid_mobile_capture_complete_path, class: 'usa-button usa-button--outline usa-button--wide' %>
+  <%= button_to(
+        idv_hybrid_mobile_passport_chip_path,
+        method: :put,
+        class: 'usa-button usa-button--outline usa-button--wide',
+      ) { t('forms.buttons.continue') } %>
 </div>
 
 <div class="margin-top-4">

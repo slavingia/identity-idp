@@ -8,9 +8,8 @@ module Idv
     include RenderConditionConcern
     include Idv::AvailabilityConcern
     include IdvStepConcern
-    include Idv::ReplaceCaptureSessionConcern
     include Idv::PassportChipOfferConcern
-    include Idv::PassportChipReturnConcern
+    include Idv::PassportChipLeaveConcern
 
     check_or_render_not_found -> { FeatureManagement.passport_chip_in_app_enabled? }
     before_action :confirm_document_capture_session
@@ -36,17 +35,9 @@ module Idv
     end
 
     # Leaves the hand-off for where the person came from: the choice of ID, or
-    # the step where photographing an ID had gone wrong. Showing this page put
-    # the session on the path that waits for a phone, and those steps are only
-    # shown off that path, so this puts it back. The link that was shown is
-    # withdrawn for good: its capture session stays cancelled and a new one
-    # takes its place.
+    # the step where photographing an ID had gone wrong.
     def destroy
-      placement = passport_chip_return_placement
-      replace_document_capture_session(document_capture_session)
-      idv_session.flow_path = 'standard'
-      back_to_capture = restore_passport_chip_return(document_capture_session)
-      analytics.idv_passport_chip_left(placement:, flow_path: 'standard')
+      back_to_capture = leave_passport_chip_hand_off(via: 'button')
 
       redirect_to back_to_capture ? idv_document_capture_url : idv_choose_id_type_url
     end
@@ -64,8 +55,16 @@ module Idv
       redirect_to idv_choose_id_type_url if document_capture_session.nil?
     end
 
+    # The page is for a person the offer was made to, where it was made. A
+    # recovery offer is made on the capture step, so it needs an ID to have
+    # been chosen first.
     def confirm_offered
-      redirect_to idv_choose_id_type_url if !passport_chip_offer.page?
+      placement = passport_chip_placement || passport_chip_return_placement
+      allowed = passport_chip_offer.placement?(placement) && (
+        !PassportChipReturnConcern::RECOVERY_PLACEMENTS.include?(placement) ||
+          document_capture_session.document_type_requested.present?
+      )
+      redirect_to idv_choose_id_type_url if !allowed
     end
   end
 end

@@ -39,13 +39,13 @@ RSpec.describe Idv::PassportChipController do
       )
     end
 
-    it 'does not record a placement it does not know' do
+    it 'is not shown for a placement it does not know, or for none' do
       get :show, params: { placement: 'elsewhere' }
+      expect(response).to redirect_to(idv_choose_id_type_url)
 
-      expect(@analytics).to have_logged_event(
-        :idv_passport_chip_visited,
-        app_link: false, platform: 'iphone', flow_path: 'standard',
-      )
+      get :show
+      expect(response).to redirect_to(idv_choose_id_type_url)
+      expect(@analytics).not_to have_logged_event(:idv_passport_chip_visited)
     end
 
     {
@@ -71,8 +71,8 @@ RSpec.describe Idv::PassportChipController do
       let(:user_agent) { PassportChipOfferHelper::DESKTOP_USER_AGENT }
       let(:platforms) { %w[iphone desktop] }
 
-      it 'is shown' do
-        get :show
+      it 'is shown from the link under the choices' do
+        get :show, params: { placement: 'choose_id_link' }
 
         expect(response).to have_http_status(:ok)
       end
@@ -96,7 +96,7 @@ RSpec.describe Idv::PassportChipController do
 
       expect(response).to redirect_to(idv_choose_id_type_url)
       expect(@analytics).to have_logged_event(
-        :idv_passport_chip_left, placement: 'top_suggestion', flow_path: 'standard'
+        :idv_passport_chip_left, placement: 'top_suggestion', flow_path: 'standard', via: 'button'
       )
     end
 

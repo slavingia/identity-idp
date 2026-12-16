@@ -56,6 +56,17 @@ module Idv
     end
 
     # Whether the page that hands off to the app may be shown at all
+    # @param [String, nil] placement Where an offer was taken
+    # @return [Boolean] Whether that offer is one this person is made
+    def placement?(placement)
+      case placement
+      when 'top_suggestion' then top_suggestion?
+      when 'choose_id_link' then desktop_link?
+      when 'document_capture_troubleshooting', 'document_capture_error' then recovery?
+      else false
+      end
+    end
+
     def page?
       top_suggestion? || desktop_link? || recovery?
     end
