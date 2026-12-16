@@ -460,6 +460,7 @@ module IdentityConfig
     config.add(:passkey_auth_ab_test_percentage, type: :integer)
     config.add(:passport_chip_app_store_url, type: :string)
     config.add(:passport_chip_csca_certificates, type: :json)
+    config.add(:passport_chip_digital_id_enabled, type: :boolean)
     config.add(:passport_chip_in_app_enabled, type: :boolean)
     config.add(:passport_chip_play_store_url, type: :string)
     config.add(:passport_chip_revocation_lists, type: :json)

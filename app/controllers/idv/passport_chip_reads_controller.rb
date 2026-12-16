@@ -49,6 +49,7 @@ module Idv
         attested: app_attested?,
         access: params.dig(:device, :access).to_s.presence,
         issuing_country_code: result&.mrz&.issuing_country_code,
+        holder_binding: result&.success? ? holder_binding(result) : nil,
         submit_attempts: rate_limiter.attempts,
       )
 
@@ -119,7 +120,11 @@ module Idv
       response = DocAuth::Response.new(
         success: result.success?,
         errors: result.success? ? {} : { passport_chip: [result.error.to_s] },
-        extra: { vendor: VENDOR, document_signer_issuer: result.issuer },
+        extra: {
+          vendor: VENDOR,
+          document_signer_issuer: result.issuer,
+          holder_binding: result.success? ? holder_binding(result) : nil,
+        },
         pii_from_doc: result.success? ? pii_from_chip(result.mrz) : nil,
       )
       document_capture_session.request_passport_book!
@@ -128,6 +133,27 @@ module Idv
         attempt: rate_limiter.attempts,
         mrz_response: result.success? ? issuing_source_response(result.mrz) : nil,
       )
+    end
+
+    # A chip read says the document is genuine, not who is holding it. When the
+    # app also sends a digital ID presentation made for this nonce, and it
+    # verifies and names the same person, that is recorded. It does not yet
+    # stand in for the selfie check; see DigitalIdVerifier.
+    def holder_binding(result)
+      return @holder_binding if defined?(@holder_binding)
+      @holder_binding = digital_id_matches?(result) ? 'digital_id' : 'none'
+    end
+
+    def digital_id_matches?(result)
+      return false if !IdentityConfig.store.passport_chip_digital_id_enabled
+      return false if params[:digital_id].blank?
+
+      presentation = PassportChip::DigitalIdVerifier.new(
+        presentation: params[:digital_id].to_s,
+        nonce: params[:nonce].to_s,
+      ).call
+      presentation.success? &&
+        PassportChip::DigitalIdMatch.new(elements: presentation.elements, mrz: result.mrz).match?
     end
 
     def pii_from_chip(mrz)

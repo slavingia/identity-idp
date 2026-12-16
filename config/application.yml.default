@@ -445,6 +445,7 @@ participate_in_dap: false
 passkey_auth_ab_test_percentage: 0
 passport_chip_app_store_url: ''
 passport_chip_csca_certificates: '[]'
+passport_chip_digital_id_enabled: false
 passport_chip_in_app_enabled: false
 passport_chip_play_store_url: ''
 passport_chip_revocation_lists: '[]'

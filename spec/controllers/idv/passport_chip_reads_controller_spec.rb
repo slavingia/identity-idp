@@ -118,6 +118,55 @@ RSpec.describe Idv::PassportChipReadsController do
       )
     end
 
+    it 'records that nothing ties the person to the passport' do
+      response
+
+      expect(@analytics).to have_logged_event(
+        :idv_passport_chip_read_submitted,
+        hash_including(holder_binding: 'none'),
+      )
+    end
+
+    context 'with a digital ID presentation' do
+      let(:params) { super().merge(digital_id: 'presentation') }
+      let(:elements) do
+        { family_name: 'Eriksson', given_name: 'Anna Maria', birth_date: '1974-08-12' }
+      end
+      let(:presentation) do
+        PassportChip::DigitalIdVerifier::Result.new(success: true, elements:)
+      end
+
+      before do
+        allow(IdentityConfig.store).to receive(:passport_chip_digital_id_enabled)
+          .and_return(true)
+        allow(PassportChip::DigitalIdVerifier).to receive(:new)
+          .with(presentation: 'presentation', nonce: 'issued-nonce')
+          .and_return(instance_double(PassportChip::DigitalIdVerifier, call: presentation))
+      end
+
+      it 'records the binding when the presentation verifies and names the same person' do
+        response
+
+        expect(@analytics).to have_logged_event(
+          :idv_passport_chip_read_submitted,
+          hash_including(holder_binding: 'digital_id'),
+        )
+      end
+
+      context 'when it names someone else' do
+        let(:elements) { super().merge(family_name: 'Larsson') }
+
+        it 'does not record a binding' do
+          response
+
+          expect(@analytics).to have_logged_event(
+            :idv_passport_chip_read_submitted,
+            hash_including(holder_binding: 'none'),
+          )
+        end
+      end
+    end
+
     context 'without a verified app attestation' do
       let(:attested) { false }
 

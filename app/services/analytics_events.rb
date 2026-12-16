@@ -4885,6 +4885,7 @@ module AnalyticsEvents
   # @param [String, nil] access How the app opened the chip, "PACE" or "BAC"
   # @param [String, nil] issuing_country_code Issuing state from the machine readable zone
   # @param [Integer] submit_attempts Document authentication attempts so far
+  # @param ["digital_id","none",nil] holder_binding What ties the person to the passport
   # A native app submitted a passport chip read
   def idv_passport_chip_read_submitted(
     success:,
@@ -4893,10 +4894,12 @@ module AnalyticsEvents
     error: nil,
     access: nil,
     issuing_country_code: nil,
+    holder_binding: nil,
     **extra
   )
     track_event(
       :idv_passport_chip_read_submitted,
+      holder_binding:,
       success:,
       error:,
       attested:,

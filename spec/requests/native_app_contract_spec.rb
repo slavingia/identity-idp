@@ -190,6 +190,43 @@ RSpec.describe 'native app contract' do
     end
   end
 
+  describe 'reading a passport chip for a capture session started in the browser' do
+    let(:document_capture_session) do
+      DocumentCaptureSession.create!(user: create(:user), requested_at: Time.zone.now)
+    end
+
+    before do
+      allow(IdentityConfig.store).to receive(:passport_chip_in_app_enabled).and_return(true)
+    end
+
+    it 'issues a nonce for a capture session and none for an unknown one' do
+      get '/api/verify/passport_chip',
+          params: { 'document-capture-session' => document_capture_session.uuid },
+          headers: app_headers
+
+      expect(response.parsed_body.keys).to contain_exactly('nonce', 'expires_in')
+
+      get '/api/verify/passport_chip', params: { 'document-capture-session' => 'unknown' }
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'refuses a read that carries no app attestation, without a CSRF token' do
+      post '/api/verify/passport_chip',
+           params: { document_capture_session_uuid: document_capture_session.uuid },
+           as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('verified' => false, 'error' => 'attestation')
+    end
+
+    it 'shows where to get the app when the link is opened in a browser' do
+      get idv_passport_chip_path('document-capture-session' => document_capture_session.uuid)
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   describe 'association files' do
     before do
       allow(IdentityConfig.store).to receive(:native_app_association_enabled).and_return(true)
