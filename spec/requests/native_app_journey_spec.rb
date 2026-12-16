@@ -289,6 +289,7 @@ RSpec.describe 'native app journey' do
         'session' => DocumentCaptureSession.find_by(user_id: user.id).uuid,
         'next' => '/verify/link_sent',
       )
+      expect(DocumentCaptureSession.find_by(uuid: capture['session']).expired?).to eq(false)
 
       app_open(capture['next'])
       app_submit(app_page['forms'].first)
