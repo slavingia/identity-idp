@@ -36,7 +36,7 @@ RSpec.feature 'passport chip hand-off step' do
     click_on t('doc_auth.passport_chip.choose_link', app_name: APP_NAME)
     capture_session = DocumentCaptureSession.last
     PassportChip::StoredPortrait.keep(
-      capture_session.uuid, PassportChip::Portrait.new(image: 'photo', format: :jpeg),
+      capture_session.uuid, PassportChip::Portrait.new(image: 'photo', format: :jpeg)
     )
     click_on t('doc_auth.passport_chip.other_ways')
 
