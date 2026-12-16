@@ -184,6 +184,24 @@ RSpec.describe NativeAppPage do
     )
   end
 
+  context 'with fields whose format is known from what they are' do
+    let(:html) do
+      <<~HTML
+        <main><form action="/verify/address">
+          <input type="tel" name="idv_form[zipcode]">
+          <input type="tel" name="new_phone_form[phone]">
+          <input type="text" name="idv_form[city]">
+          <input type="date" name="anything">
+        </form></main>
+      HTML
+    end
+
+    it 'names the format, and none where there is none' do
+      expect(page[:forms].first[:fields].map { |field| field[:mask] })
+        .to eq(['zip', 'phone', nil, 'date'])
+    end
+  end
+
   context 'with a page whose work is done by its own script' do
     let(:controller_path) { 'idv/in_person/address' }
     let(:html) { '<main><h1>Find a post office</h1></main>' }

@@ -256,12 +256,12 @@ class NativeAppPage
   end
 
   def mask_of(field, type)
-    return 'phone' if type == 'tel'
     return 'date' if type == 'date'
     return 'code' if field['autocomplete'] == 'one-time-code'
-    return if !%w[text number password].include?(type)
+    return if !%w[text number password tel].include?(type)
 
-    MASKS.find { |_mask, pattern| field['name'].match?(pattern) }&.first
+    MASKS.find { |_mask, pattern| field['name'].match?(pattern) }&.first ||
+      ('phone' if type == 'tel')
   end
 
   def options_of(field)
