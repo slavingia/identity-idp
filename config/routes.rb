@@ -84,6 +84,8 @@ Rails.application.routes.draw do
 
   post '/api/service_provider' => 'service_provider#update'
   post '/api/verify/images' => 'idv/image_uploads#create'
+  get '/api/verify/passport_chip' => 'idv/passport_chip_reads#show'
+  post '/api/verify/passport_chip' => 'idv/passport_chip_reads#create'
   post '/api/logger' => 'frontend_log#create'
 
   get '/robots.txt' => 'robots#index'

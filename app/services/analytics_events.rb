@@ -4874,6 +4874,46 @@ module AnalyticsEvents
     track_event('IdV: Not verified visited', **extra)
   end
 
+  # A native app asked for a nonce to read a passport chip for a capture session
+  def idv_passport_chip_read_requested(**extra)
+    track_event(:idv_passport_chip_read_requested, **extra)
+  end
+
+  # @param [Boolean] success Whether the read passed every check
+  # @param [Symbol, nil] error Which check refused the read
+  # @param [Boolean] attested Whether the request carried a verified app attestation
+  # @param [String, nil] access How the app opened the chip, "PACE" or "BAC"
+  # @param [String, nil] issuing_country_code Issuing state from the machine readable zone
+  # @param [Integer] submit_attempts Document authentication attempts so far
+  # A native app submitted a passport chip read
+  def idv_passport_chip_read_submitted(
+    success:,
+    attested:,
+    submit_attempts:,
+    error: nil,
+    access: nil,
+    issuing_country_code: nil,
+    **extra
+  )
+    track_event(
+      :idv_passport_chip_read_submitted,
+      success:,
+      error:,
+      attested:,
+      access:,
+      issuing_country_code:,
+      submit_attempts:,
+      **extra,
+    )
+  end
+
+  # @param [Boolean] app_link Whether the page was opened from the app link
+  # The page that sends a person to the native app to read their passport chip was shown
+  def idv_passport_chip_visited(app_link:, **extra)
+    track_event(:idv_passport_chip_visited, app_link:, **extra)
+  end
+
+
   # @param [String] acuantCaptureMode
   # @param [Boolean] acuant_sdk_upgrade_a_b_testing_enabled
   # @param [String] acuant_version
