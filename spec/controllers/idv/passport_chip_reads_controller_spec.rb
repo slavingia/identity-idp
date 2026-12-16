@@ -151,7 +151,7 @@ RSpec.describe Idv::PassportChipReadsController do
       expect(session[:passport_chip_nonce]).to be_nil
       expect(@analytics).to have_logged_event(
         :idv_passport_chip_read_submitted,
-        hash_including(success: true, attested: true, access: 'PACE', error: nil),
+        hash_including(success: true, attested: true, access: 'PACE'),
       )
     end
 

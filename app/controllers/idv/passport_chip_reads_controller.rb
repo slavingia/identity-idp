@@ -55,7 +55,6 @@ module Idv
         error: failure,
         attested: app_attested?,
         access: params.dig(:device, :access).to_s.presence,
-        issuing_country_code: result&.mrz&.issuing_country_code,
         submit_attempts: rate_limiter.attempts,
       )
 
