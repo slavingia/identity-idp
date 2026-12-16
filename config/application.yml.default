@@ -460,11 +460,14 @@ passport_chip_digital_id_trusted_issuers: '{}'
 passport_chip_in_app_enabled: false
 passport_chip_master_list_paths: '[]'
 passport_chip_master_list_signer_certificates: '[]'
+passport_chip_offer_platforms: '["iphone"]'
 passport_chip_passkey_enabled: false
 passport_chip_play_store_url: ''
 passport_chip_portrait_requested: false
 passport_chip_portrait_valid_for_minutes: 15
+passport_chip_recovery_percent: 0
 passport_chip_revocation_lists: '[]'
+passport_chip_top_suggestion_percent: 0
 password_max_attempts: 3
 password_pepper:
 password_reset_recaptcha_score_threshold: 0.0

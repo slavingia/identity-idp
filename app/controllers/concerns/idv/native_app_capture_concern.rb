@@ -17,6 +17,12 @@ module Idv
       respond_to :json
     end
 
+    # Recorded against the person the capture session belongs to, as the
+    # passport chip endpoint's events are.
+    def analytics_user
+      document_capture_session&.user || AnonymousUser.new
+    end
+
     private
 
     def confirm_document_capture_session

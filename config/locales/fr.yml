@@ -798,7 +798,12 @@ doc_auth.passport_chip.heading: Lisez la puce de votre passeport avec l’applic
 doc_auth.passport_chip.info: Votre passeport contient une puce qui conserve une copie signée de la page portant votre photo. L’application lit la puce et cette page continue une fois la lecture terminée.
 doc_auth.passport_chip.other_ways: Utiliser une autre façon de vérifier votre pièce d’identité
 doc_auth.passport_chip.qr_alt: Code QR qui ouvre l’application %{app_name}
+doc_auth.passport_chip.recovery_link: Scanner plutôt la puce de votre passeport
 doc_auth.passport_chip.scan: Scannez ce code avec l’appareil photo de votre téléphone pour ouvrir l’application.
+doc_auth.passport_chip.suggestion.button: Scanner la puce du passeport
+doc_auth.passport_chip.suggestion.heading: Vous avez un passeport américain ?
+doc_auth.passport_chip.suggestion.info: L’application %{app_name} permet de scanner la puce du passeport, et d’autres options arrivent bientôt.
+doc_auth.passport_chip.waiting_hybrid: Quand l’application aura terminé, appuyez sur « Suite » ici, puis retournez à votre ordinateur pour terminer la vérification de votre identité.
 doc_auth.passport_chip.waiting_no_polling: Quand l’application aura terminé, cliquez sur « Suite » ici pour terminer la vérification de votre identité.
 doc_auth.passport_chip.waiting_polling: L’étape suivante se chargera automatiquement une fois que l’application aura lu votre passeport.
 doc_auth.rate_limit_warning_html.one: Vous avez encore <strong>un essai.</strong> Vous devrez ensuite attendre 6 heures avant de réessayer.

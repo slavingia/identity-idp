@@ -144,6 +144,10 @@
     )
 %>
 
+<% if local_assigns[:passport_chip_suggestion_url].present? %>
+  <%= render 'idv/passport_chip/suggestion', url: passport_chip_suggestion_url %>
+<% end %>
+
 <%= simple_form_for(
       :doc_auth,
       url: form_submit_url,
