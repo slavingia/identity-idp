@@ -35,12 +35,13 @@ module Idv
         nonce:,
         expires_in: AppAttestation::RequestVerifier::CHALLENGE_TTL.to_i,
         portrait: IdentityConfig.store.passport_chip_portrait_requested.presence,
+        account: account_hint,
       }.compact
     end
 
     def create
       failure = request_failure
-      result = failure ? nil : verifier.call
+      result = failure ? nil : verified_read
       failure ||= result.error
       rate_limiter.increment! if result
       store_result(result) if result
@@ -120,13 +121,40 @@ module Idv
       checks.present? && checks.all? { |check| check[:ok] == true }
     end
 
-    def verifier
-      PassportChip::Verifier.new(
+    def data_groups
+      @data_groups ||= params[:data_groups]&.to_unsafe_h.to_h do |number, contents|
+        [number.to_i, Base64.decode64(contents.to_s)]
+      end
+    end
+
+    # A read that passed passive authentication is still refused when the chip
+    # has an Active Authentication key and did not sign the challenge derived
+    # from this request's nonce. This is the one copy check the server can
+    # repeat itself.
+    def verified_read
+      result = PassportChip::Verifier.new(
         sod: Base64.decode64(params[:sod].to_s),
-        data_groups: params[:data_groups]&.to_unsafe_h.to_h do |number, contents|
-          [number.to_i, Base64.decode64(contents.to_s)]
-        end,
+        data_groups:,
+      ).call
+      return result if !result.success? || active_authentication_passed?
+      PassportChip::Verifier::Result.new(success: false, error: :active_authentication)
+    end
+
+    def active_authentication_passed?
+      check = PassportChip::ActiveAuthentication.new(
+        data_groups:,
+        nonce: params[:nonce].to_s,
+        signature: Base64.decode64(params.dig(:active_authentication, :signature).to_s),
       )
+      !check.required? || check.valid?
+    end
+
+    # A hint of whose account the read is for, so that a person sent a link by
+    # someone else can see that it is not theirs before reading their passport.
+    def account_hint
+      return if !IdentityConfig.store.passport_chip_account_hint_enabled
+      email = document_capture_session.user.last_sign_in_email_address&.email
+      EmailMasker.mask(email) if email.present?
     end
 
     def store_result(result)

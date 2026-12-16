@@ -8,9 +8,22 @@ module PassportChip
   class TrustStore
     def self.configured
       new(
-        certificates: IdentityConfig.store.passport_chip_csca_certificates,
+        certificates: IdentityConfig.store.passport_chip_csca_certificates + bundled,
         revocation_lists: IdentityConfig.store.passport_chip_revocation_lists,
       )
+    end
+
+    # The certificates `rake passport_chip:refresh_master_lists` wrote from
+    # master lists, read again when the file changes.
+    def self.bundled
+      path = IdentityConfig.store.passport_chip_csca_bundle_path
+      return [] if path.blank? || !File.exist?(path)
+      modified = File.mtime(path)
+      if @bundle.nil? || @bundle[:path] != path || @bundle[:modified] != modified
+        pems = File.read(path).scan(/-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----/m)
+        @bundle = { path:, modified:, pems: }
+      end
+      @bundle[:pems]
     end
 
     def initialize(certificates:, revocation_lists: [])
@@ -20,7 +33,7 @@ module PassportChip
 
     # @return [OpenSSL::X509::Certificate] the country signing certificate
     def verify(document_signer, time: Time.zone.now)
-      issuer = issuer_of(document_signer)
+      issuer = issuer_of(document_signer, time)
       raise Error.new(:untrusted) if issuer.nil?
       raise Error.new(:expired_certificate) if !valid_at?(document_signer, time)
       raise Error.new(:expired_certificate) if !valid_at?(issuer, time)
@@ -32,13 +45,17 @@ module PassportChip
 
     attr_reader :certificates, :revocation_lists
 
-    def issuer_of(certificate)
-      certificates.find do |candidate|
+    # A country's key can appear in more than one certificate, its own and a
+    # link certificate from its earlier key, so one that is within its
+    # validity is preferred.
+    def issuer_of(certificate, time)
+      issuers = certificates.select do |candidate|
         candidate.subject.to_der == certificate.issuer.to_der &&
           certificate.verify(PublicKey.from_certificate(candidate))
       rescue OpenSSL::OpenSSLError, Error
         false
       end
+      issuers.find { |candidate| valid_at?(candidate, time) } || issuers.first
     end
 
     def valid_at?(certificate, time)

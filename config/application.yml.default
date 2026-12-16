@@ -457,9 +457,13 @@ outbound_connection_check_timeout: 5
 outbound_connection_check_url: 'https://checkip.amazonaws.com'
 participate_in_dap: false
 passkey_auth_ab_test_percentage: 0
+passport_chip_account_hint_enabled: false
 passport_chip_app_store_url: ''
+passport_chip_csca_bundle_path: ''
 passport_chip_csca_certificates: '[]'
 passport_chip_in_app_enabled: false
+passport_chip_master_list_paths: '[]'
+passport_chip_master_list_signer_certificates: '[]'
 passport_chip_play_store_url: ''
 passport_chip_portrait_requested: false
 passport_chip_revocation_lists: '[]'
