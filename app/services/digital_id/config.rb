@@ -77,6 +77,12 @@ module DigitalId
       web_formats.any? || (FeatureManagement.digital_id_in_app_enabled? && app_formats.any?)
     end
 
+    # Whether the native app can present an ID from Apple Wallet to this server
+    def app_offers_apple_wallet?
+      FeatureManagement.digital_id_in_app_enabled? &&
+        app_formats.include?('apple_identity_document')
+    end
+
     # @return [Array<String>] The formats a web page can ask a browser for
     def web_formats
       return [] if requested_documents.empty?

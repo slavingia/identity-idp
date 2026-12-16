@@ -93,6 +93,51 @@ RSpec.feature 'wallet ID step' do
     end
   end
 
+  context 'on an iPhone, with the passport chip suggestion rolled out too',
+          driver: :mobile_rack_test do
+    include PassportChipOfferHelper
+
+    let(:apple_wallet) { true }
+
+    before do
+      allow(IdentityConfig.store).to receive_messages(
+        passport_chip_in_app_enabled: true,
+        passport_chip_offer_platforms: ['iphone'],
+        passport_chip_top_suggestion_percent: 100,
+      )
+      allow(DigitalId::Config).to receive(:app_offers_apple_wallet?).and_return(apple_wallet)
+      reload_ab_tests
+      visit idv_choose_id_type_path
+    end
+
+    after { reload_ab_tests_with_real_config }
+
+    it 'keeps one suggestion above the choices, and the wallet link under them' do
+      body = page.html
+      suggestion = body.index(t('doc_auth.passport_chip.suggestion.heading'))
+      choices = body.index('doc_auth[choose_id_type_preference]')
+      wallet_link = body.index(t('doc_auth.digital_id.choose_link'))
+
+      expect(suggestion).to be < choices
+      expect(choices).to be < wallet_link
+      expect(page).to have_content(
+        t('doc_auth.passport_chip.suggestion.info_with_wallet', app_name: APP_NAME),
+      )
+      expect(page).to have_css('a', text: t('doc_auth.passport_chip.suggestion.button'), count: 1)
+    end
+
+    context 'when the app cannot present an ID from Apple Wallet to this server' do
+      let(:apple_wallet) { false }
+
+      it 'does not say that it can' do
+        expect(page).to have_content(
+          t('doc_auth.passport_chip.suggestion.info', app_name: APP_NAME),
+        )
+        expect(page).not_to have_content('Apple Wallet')
+      end
+    end
+  end
+
   def app_endpoint_status(uuid)
     page.driver.get('/api/verify/digital_id', 'document-capture-session' => uuid)
     page.driver.status_code

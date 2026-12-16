@@ -62,6 +62,12 @@ module Idv
       end
     end
 
+    # Recorded against the person the capture session belongs to, as the
+    # passport chip endpoint's events are.
+    def analytics_user
+      document_capture_session&.user || AnonymousUser.new
+    end
+
     private
 
     # A hint of whose account the ID is for, so that a person sent a link by

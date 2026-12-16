@@ -489,6 +489,8 @@ Rails.application.routes.draw do
       get '/hybrid_mobile/socure/document_capture_errors' => 'hybrid_mobile/socure/errors#show', as: :hybrid_mobile_socure_document_capture_errors
       get '/hybrid_mobile/choose_id_type' => 'hybrid_mobile/choose_id_type#show'
       put '/hybrid_mobile/choose_id_type' => 'hybrid_mobile/choose_id_type#update'
+      get '/hybrid_mobile/passport_chip' => 'hybrid_mobile/passport_chip#show'
+      delete '/hybrid_mobile/passport_chip' => 'hybrid_mobile/passport_chip#destroy'
       get '/hybrid_handoff' => 'hybrid_handoff#show'
       get '/phone_required' => 'phone_required#show'
       put '/hybrid_handoff' => 'hybrid_handoff#update'

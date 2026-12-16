@@ -29,7 +29,7 @@ function DocumentCaptureTroubleshootingOptions({
   showDocumentTips = true,
 }: DocumentCaptureTroubleshootingOptionsProps) {
   const { t } = useI18n();
-  const { chooseIdTypePath, inPersonURL } = useContext(InPersonContext);
+  const { chooseIdTypePath, inPersonURL, passportChipPath } = useContext(InPersonContext);
   const { getHelpCenterURL } = useContext(MarketingSiteContext);
 
   return (
@@ -39,6 +39,11 @@ function DocumentCaptureTroubleshootingOptions({
         heading={heading}
         options={
           [
+            passportChipPath && {
+              url: passportChipPath,
+              text: t('doc_auth.passport_chip.recovery_link'),
+              isExternal: false,
+            },
             {
               url: chooseIdTypePath,
               text: t('idv.troubleshooting.options.use_another_id_type'),

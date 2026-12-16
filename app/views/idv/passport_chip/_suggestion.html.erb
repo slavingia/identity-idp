@@ -1,0 +1,15 @@
+<%#
+locals:
+* url: Where the offer leads
+%>
+<div class="border-1px border-primary-light bg-primary-lighter radius-md padding-2 margin-top-3">
+  <p class="margin-0 text-bold"><%= t('doc_auth.passport_chip.suggestion.heading') %></p>
+  <p class="margin-top-05 margin-bottom-2">
+    <% if DigitalId::Config.app_offers_apple_wallet? %>
+      <%= t('doc_auth.passport_chip.suggestion.info_with_wallet', app_name: APP_NAME) %>
+    <% else %>
+      <%= t('doc_auth.passport_chip.suggestion.info', app_name: APP_NAME) %>
+    <% end %>
+  </p>
+  <%= link_to t('doc_auth.passport_chip.suggestion.button'), url, class: 'usa-button usa-button--outline bg-white margin-0' %>
+</div>

@@ -820,7 +820,13 @@ doc_auth.passport_chip.heading: Lea el chip de su pasaporte con la aplicación d
 doc_auth.passport_chip.info: Su pasaporte tiene un chip que guarda una copia firmada de la página con su foto. La aplicación lee el chip y esta página continúa cuando termina.
 doc_auth.passport_chip.other_ways: Usar otra forma de verificar su identificación
 doc_auth.passport_chip.qr_alt: Código QR que abre la aplicación de %{app_name}
+doc_auth.passport_chip.recovery_link: Escanear el chip de su pasaporte en su lugar
 doc_auth.passport_chip.scan: Escanee este código con la cámara de su teléfono para abrir la aplicación.
+doc_auth.passport_chip.suggestion.button: Escanear el chip del pasaporte
+doc_auth.passport_chip.suggestion.heading: ¿Tiene un pasaporte estadounidense?
+doc_auth.passport_chip.suggestion.info: La aplicación de %{app_name} permite escanear el chip del pasaporte, y pronto ofrecerá más.
+doc_auth.passport_chip.suggestion.info_with_wallet: La aplicación de %{app_name} permite escanear el chip del pasaporte y usar la identificación digital de Apple Wallet, y pronto ofrecerá más.
+doc_auth.passport_chip.waiting_hybrid: Cuando la aplicación haya terminado, toque “Continuar” aquí y luego regrese a su computadora para terminar la verificación de su identidad.
 doc_auth.passport_chip.waiting_no_polling: Cuando la aplicación haya terminado, haga clic en “Continuar” para terminar la verificación de su identidad.
 doc_auth.passport_chip.waiting_polling: El siguiente paso se cargará automáticamente después de que la aplicación haya leído su pasaporte.
 doc_auth.rate_limit_warning_html.one: Puede intentarlo <strong>una vez más.</strong> Luego debe esperar 6 horas antes de volver a intentarlo.

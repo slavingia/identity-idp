@@ -145,4 +145,43 @@ describe('DocumentCaptureTroubleshootingOptions', () => {
       expect(links[0].textContent).to.equal('idv.troubleshooting.options.use_another_id_type');
     });
   });
+
+  describe('when InPersonContext is provided with passportChipPath', () => {
+    const passportChipPath =
+      'https://example.com/verify/passport_chip?placement=document_capture_troubleshooting';
+
+    it('offers scanning the passport chip first', () => {
+      const { getAllByRole } = render(
+        <InPersonContext.Provider
+          value={{ chooseIdTypePath, passportChipPath } as InPersonContextProps}
+        >
+          <DocumentCaptureTroubleshootingOptions />
+        </InPersonContext.Provider>,
+        {
+          wrapper: wrappers.MarketingSiteContext,
+        },
+      );
+
+      const links = getAllByRole('link') as HTMLAnchorElement[];
+
+      expect(links[0].textContent).to.equal('doc_auth.passport_chip.recovery_link');
+      expect(links[0].href).to.equal(passportChipPath);
+      expect(links[1].textContent).to.equal('idv.troubleshooting.options.use_another_id_type');
+    });
+  });
+
+  describe('when InPersonContext has no passportChipPath', () => {
+    it('does not offer scanning the passport chip', () => {
+      const { queryByText } = render(
+        <InPersonContext.Provider value={{ chooseIdTypePath } as InPersonContextProps}>
+          <DocumentCaptureTroubleshootingOptions />
+        </InPersonContext.Provider>,
+        {
+          wrapper: wrappers.MarketingSiteContext,
+        },
+      );
+
+      expect(queryByText('doc_auth.passport_chip.recovery_link')).to.not.exist();
+    });
+  });
 });

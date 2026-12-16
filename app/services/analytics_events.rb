@@ -4928,9 +4928,20 @@ module AnalyticsEvents
     track_event('IdV: Not verified visited', **extra)
   end
 
-  # The person left the page that sends them to the native app, to choose another kind of ID
-  def idv_passport_chip_left(**extra)
-    track_event(:idv_passport_chip_left, **extra)
+  # @param [String, nil] placement Where the person had taken the offer
+  # @param [String, nil] flow_path Whether they were in the standard or the hybrid flow
+  # The person left the page that sends them to the native app, for where they came from
+  def idv_passport_chip_left(placement: nil, flow_path: nil, **extra)
+    track_event(:idv_passport_chip_left, placement:, flow_path:, **extra)
+  end
+
+  # @param [String] placement Where the offer was shown: top_suggestion, choose_id_link,
+  #   document_capture_troubleshooting or document_capture_error
+  # @param [String, nil] platform The kind of device the offer was made on
+  # @param [String, nil] flow_path Whether the person was in the standard or the hybrid flow
+  # A person was offered reading their passport's chip with the native app
+  def idv_passport_chip_offered(placement:, platform: nil, flow_path: nil, **extra)
+    track_event(:idv_passport_chip_offered, placement:, platform:, flow_path:, **extra)
   end
 
   # A native app asked for a nonce to read a passport chip for a capture session
@@ -4964,9 +4975,18 @@ module AnalyticsEvents
   end
 
   # @param [Boolean] app_link Whether the page was opened from the app link
+  # @param [String, nil] placement The offer the person took to get here
+  # @param [String, nil] platform The kind of device the page was shown on
+  # @param [String, nil] flow_path Whether the person was in the standard or the hybrid flow
   # The page that sends a person to the native app to read their passport chip was shown
-  def idv_passport_chip_visited(app_link:, **extra)
-    track_event(:idv_passport_chip_visited, app_link:, **extra)
+  def idv_passport_chip_visited(
+    app_link:,
+    placement: nil,
+    platform: nil,
+    flow_path: nil,
+    **extra
+  )
+    track_event(:idv_passport_chip_visited, app_link:, placement:, platform:, flow_path:, **extra)
   end
 
   # @param [String] acuantCaptureMode

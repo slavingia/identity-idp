@@ -7,6 +7,7 @@ module Idv
       include DocumentCaptureConcern
       include HybridMobileConcern
       include DocAuthVendorConcern
+      include Idv::PassportChipOfferConcern
 
       before_action :check_valid_document_capture_session
       before_action :override_csp_to_allow_acuant
@@ -16,6 +17,8 @@ module Idv
         update_doc_auth_vendor(user: document_capture_user)
       end, only: :show
       before_action :set_usps_form_presenter
+      before_action -> { offer_passport_chip_recovery('document_capture_troubleshooting') },
+                    only: :show
       before_action -> do
         redirect_to_correct_vendor(Idp::Constants::Vendors::LEXIS_NEXIS, in_hybrid_mobile: true)
       end, only: [:show], unless: -> { allow_direct_ipp? }
@@ -80,6 +83,10 @@ module Idv
       end
 
       private
+
+      def passport_chip_offer_flow_path
+        'hybrid'
+      end
 
       def analytics_arguments
         {
