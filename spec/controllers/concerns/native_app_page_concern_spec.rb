@@ -25,7 +25,7 @@ RSpec.describe NativeAppPageConcern, type: :controller do
 
       expect(response.media_type).to eq('application/json')
       expect(response.parsed_body).to include(
-        'v' => 1,
+        'v' => 2,
         'screen' => 'other',
         'path' => '/anonymous',
         'heading' => 'Hello',

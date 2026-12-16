@@ -122,6 +122,12 @@ module Users
 
     private
 
+    # What a native app needs, besides the form's own fields, to ask the
+    # phone for a passkey for this site.
+    def native_app_page_data
+      { relying_party_id: IdentityConfig.store.domain_name.split(':').first }
+    end
+
     def enabled_mfa_methods_count
       MfaContext.new(current_user).enabled_mfa_methods_count
     end

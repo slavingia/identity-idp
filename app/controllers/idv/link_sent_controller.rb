@@ -89,8 +89,14 @@ module Idv
       failure(I18n.t('doc_auth.errors.document_capture_canceled'))
     end
 
+    # A browser stays on the page it has. A native app asked for a page, and
+    # is given this one again with the reason.
     def render_step_incomplete_error
       failure(I18n.t('doc_auth.errors.phone_step_incomplete'))
+      return if !native_app_page_requested?
+
+      flash.now[:error] = I18n.t('doc_auth.errors.phone_step_incomplete')
+      render :show, locals: extra_view_variables
     end
 
     def take_photo_with_phone_successful?

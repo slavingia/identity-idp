@@ -5,6 +5,7 @@ module Idv
     include Idv::AvailabilityConcern
     include IdvStepConcern
     include StepIndicatorConcern
+    include NativeAppDocumentStepConcern
     include Idv::ChooseIdTypeConcern
     include Idv::PassportChipOfferConcern
 

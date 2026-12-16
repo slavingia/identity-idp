@@ -4844,6 +4844,11 @@ module AnalyticsEvents
     )
   end
 
+  # A signed-in native app was given the capture session for the document step
+  def idv_native_app_document_step_offered(**extra)
+    track_event(:idv_native_app_document_step_offered, **extra)
+  end
+
   # @param [Integer] failed_capture_attempts Number of failed Acuant SDK attempts
   # @param [Integer] failed_submission_attempts Number of failed Acuant doc submissions
   # @param [String] field Image form field
