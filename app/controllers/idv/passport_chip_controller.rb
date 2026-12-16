@@ -14,7 +14,9 @@ module Idv
     before_action :confirm_document_capture_session
 
     def show
-      replace_document_capture_session(document_capture_session) if document_capture_session.cancelled_at
+      if document_capture_session.cancelled_at
+        replace_document_capture_session(document_capture_session)
+      end
       document_capture_session.request_passport_book!
       document_capture_session.update!(requested_at: Time.zone.now)
       idv_session.flow_path = 'hybrid'
