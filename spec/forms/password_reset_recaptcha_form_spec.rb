@@ -60,7 +60,7 @@ RSpec.describe PasswordResetRecaptchaForm do
     it { is_expected.to eq(false) }
 
     context 'request signed by an attested native app' do
-      subject(:form) do
+      let(:form) do
         described_class.new(
           form_class: RecaptchaMockForm,
           attested_app: true,
