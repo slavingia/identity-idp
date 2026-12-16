@@ -6,7 +6,7 @@ module PassportChip
     # wallet calls the relying party's server with its key and then with the
     # authentication data, each as a signed and encrypted JWT, around an
     # ISO 18013-5 session opened with device engagement bytes.
-    class SamsungWalletMdoc < Base
+    class SamsungWalletRp < Base
       MISSING = [
         'the two server endpoints the wallet calls (key, then authentication data) and the ' \
           'session shared between them',

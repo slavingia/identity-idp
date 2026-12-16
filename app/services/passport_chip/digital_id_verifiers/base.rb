@@ -12,13 +12,13 @@ module PassportChip
     # None of the formats is implemented. Each subclass says what it lacks and
     # refuses, so a presentation never ties a person to a passport.
     class Base
-      # @param [String] doc_type For example "org.iso.18013.5.1.mDL"
+      SERVER_WRITES_REQUEST = false
+
       # @param [String] response The response as the wallet returned it
       # @param [String] nonce The nonce string; the request nonce is its UTF-8 bytes
       # @param [String, nil] origin The web origin or app identity the request was made from
       # @param [Array<String>] trusted_issuers PEM certificates of trusted issuers
-      def initialize(doc_type:, response:, nonce:, origin: nil, trusted_issuers: [])
-        @doc_type = doc_type
+      def initialize(response:, nonce:, origin: nil, trusted_issuers: [])
         @response = response
         @nonce = nonce
         @origin = origin
@@ -28,6 +28,7 @@ module PassportChip
       def call
         DigitalIdVerifier::Result.new(
           success: false,
+          doc_type: nil,
           elements: {},
           error: trusted_issuers.empty? ? :digital_id_no_trusted_issuer : :digital_id_unsupported,
           missing: self.class::MISSING,
@@ -36,7 +37,7 @@ module PassportChip
 
       private
 
-      attr_reader :doc_type, :response, :nonce, :origin, :trusted_issuers
+      attr_reader :response, :nonce, :origin, :trusted_issuers
     end
   end
 end

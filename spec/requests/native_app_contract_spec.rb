@@ -211,7 +211,7 @@ RSpec.describe 'native app contract' do
       expect(response).to have_http_status(:not_found)
     end
 
-    it 'says when it wants the chip photo and which digital ID formats it would take' do
+    it 'says when it wants the chip photo and which wallet presentations it can check' do
       allow(IdentityConfig.store).to receive(:passport_chip_portrait_requested).and_return(true)
       allow(IdentityConfig.store).to receive(:passport_chip_digital_id_enabled).and_return(true)
       allow(IdentityConfig.store).to receive(:passport_chip_digital_id_trusted_issuers)
@@ -223,8 +223,7 @@ RSpec.describe 'native app contract' do
 
       expect(response.parsed_body).to include(
         'portrait' => true,
-        'digital_id' => true,
-        'digital_id_formats' => ['apple_identity_document'],
+        'digital_id' => { 'apple_identity_document' => true },
       )
     end
 

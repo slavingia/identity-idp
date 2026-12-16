@@ -8,11 +8,11 @@ module PassportChip
   module DigitalIdVerifier
     FORMATS = {
       'apple_identity_document' => 'PassportChip::DigitalIdVerifiers::AppleIdentityDocument',
-      'openid4vp_mdoc' => 'PassportChip::DigitalIdVerifiers::Openid4vpMdoc',
-      'samsung_wallet_mdoc' => 'PassportChip::DigitalIdVerifiers::SamsungWalletMdoc',
+      'openid4vp_dc_api' => 'PassportChip::DigitalIdVerifiers::Openid4vpDcApi',
+      'samsung_wallet_rp' => 'PassportChip::DigitalIdVerifiers::SamsungWalletRp',
     }.freeze
 
-    Result = Struct.new(:success, :elements, :error, :missing, keyword_init: true) do
+    Result = Struct.new(:success, :doc_type, :elements, :error, :missing, keyword_init: true) do
       alias_method :success?, :success
     end
 
@@ -26,10 +26,13 @@ module PassportChip
       FORMATS[format.to_s]&.constantize
     end
 
-    # The formats this server would accept: none without a trusted issuer.
+    # The formats this server would accept: none without a trusted issuer, and
+    # none whose request the server has to write but cannot yet.
     def self.accepted_formats
       return [] if !IdentityConfig.store.passport_chip_digital_id_enabled
-      formats.select { |format| trusted_issuers(format).present? }
+      formats.select do |format|
+        trusted_issuers(format).present? && !self.for(format)::SERVER_WRITES_REQUEST
+      end
     end
 
     def self.trusted_issuers(format)

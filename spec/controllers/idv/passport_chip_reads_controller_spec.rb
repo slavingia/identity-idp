@@ -57,12 +57,12 @@ RSpec.describe Idv::PassportChipReadsController do
       allow(IdentityConfig.store).to receive(:passport_chip_portrait_requested).and_return(true)
       allow(IdentityConfig.store).to receive(:passport_chip_digital_id_enabled).and_return(true)
       allow(IdentityConfig.store).to receive(:passport_chip_digital_id_trusted_issuers)
-        .and_return('openid4vp_mdoc' => ['-----BEGIN CERTIFICATE-----'])
+        .and_return('apple_identity_document' => ['-----BEGIN CERTIFICATE-----'])
 
       body = JSON.parse(get(:show, params: { 'document-capture-session' => uuid }).body)
 
       expect(body).to include(
-        'portrait' => true, 'digital_id' => true, 'digital_id_formats' => ['openid4vp_mdoc'],
+        'portrait' => true, 'digital_id' => { 'apple_identity_document' => true },
       )
     end
 
@@ -151,7 +151,6 @@ RSpec.describe Idv::PassportChipReadsController do
           nonce:,
           digital_id: {
             format: 'apple_identity_document',
-            doc_type: 'org.iso.23220.photoid.1',
             response: Base64.strict_encode64('encrypted'),
           },
         }

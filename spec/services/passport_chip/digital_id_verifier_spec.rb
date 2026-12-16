@@ -13,7 +13,7 @@ RSpec.describe PassportChip::DigitalIdVerifier do
   describe '.for' do
     it 'finds a verifier for each format' do
       expect(described_class.formats).to eq(
-        %w[apple_identity_document openid4vp_mdoc samsung_wallet_mdoc],
+        %w[apple_identity_document openid4vp_dc_api samsung_wallet_rp],
       )
       expect(described_class.formats.map { |format| described_class.for(format) }).to all(
         be < PassportChip::DigitalIdVerifiers::Base,
@@ -32,10 +32,18 @@ RSpec.describe PassportChip::DigitalIdVerifier do
     end
 
     context 'with a trusted issuer for one format' do
-      let(:trusted_issuers) { { 'openid4vp_mdoc' => ['-----BEGIN CERTIFICATE-----'] } }
+      let(:trusted_issuers) { { 'apple_identity_document' => ['-----BEGIN CERTIFICATE-----'] } }
 
       it 'is that format' do
-        expect(described_class.accepted_formats).to eq(['openid4vp_mdoc'])
+        expect(described_class.accepted_formats).to eq(['apple_identity_document'])
+      end
+
+      context 'when the format needs a request the server cannot write yet' do
+        let(:trusted_issuers) { { 'openid4vp_dc_api' => ['-----BEGIN CERTIFICATE-----'] } }
+
+        it 'is empty' do
+          expect(described_class.accepted_formats).to eq([])
+        end
       end
 
       context 'when disabled' do
@@ -52,7 +60,7 @@ RSpec.describe PassportChip::DigitalIdVerifier do
     it 'refuses, and says what it lacks' do
       described_class.formats.each do |format|
         result = described_class.for(format).new(
-          doc_type: 'org.iso.18013.5.1.mDL', response: 'response', nonce: 'nonce',
+          response: 'response', nonce: 'nonce',
         ).call
 
         expect(result.success?).to eq(false)
@@ -64,8 +72,7 @@ RSpec.describe PassportChip::DigitalIdVerifier do
     it 'still refuses with a trusted issuer, because none is implemented' do
       described_class.formats.each do |format|
         result = described_class.for(format).new(
-          doc_type: 'org.iso.18013.5.1.mDL', response: 'response', nonce: 'nonce',
-          trusted_issuers: ['-----BEGIN CERTIFICATE-----']
+          response: 'response', nonce: 'nonce', trusted_issuers: ['-----BEGIN CERTIFICATE-----'],
         ).call
 
         expect(result.error).to eq(:digital_id_unsupported)
@@ -76,13 +83,13 @@ RSpec.describe PassportChip::DigitalIdVerifier do
   describe '.element_names' do
     it 'reads the names for a format and document type from configuration' do
       allow(IdentityConfig.store).to receive(:passport_chip_digital_id_elements).and_return(
-        'openid4vp_mdoc' => { 'org.iso.18013.5.1.mDL' => { 'family_name' => 'ns/family_name' } },
+        'openid4vp_dc_api' => { 'org.iso.18013.5.1.mDL' => { 'family_name' => 'ns/family_name' } },
       )
 
       expect(
-        described_class.element_names(format: 'openid4vp_mdoc', doc_type: 'org.iso.18013.5.1.mDL'),
+        described_class.element_names(format: 'openid4vp_dc_api', doc_type: 'org.iso.18013.5.1.mDL'),
       ).to eq('family_name' => 'ns/family_name')
-      expect(described_class.element_names(format: 'openid4vp_mdoc', doc_type: 'other')).to eq({})
+      expect(described_class.element_names(format: 'openid4vp_dc_api', doc_type: 'other')).to eq({})
     end
   end
 end
