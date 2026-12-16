@@ -211,6 +211,23 @@ RSpec.describe 'native app contract' do
       expect(response).to have_http_status(:not_found)
     end
 
+    it 'says when it wants the chip photo and which digital ID formats it would take' do
+      allow(IdentityConfig.store).to receive(:passport_chip_portrait_requested).and_return(true)
+      allow(IdentityConfig.store).to receive(:passport_chip_digital_id_enabled).and_return(true)
+      allow(IdentityConfig.store).to receive(:passport_chip_digital_id_trusted_issuers)
+        .and_return('apple_identity_document' => ['-----BEGIN CERTIFICATE-----'])
+
+      get '/api/verify/passport_chip',
+          params: { 'document-capture-session' => document_capture_session.uuid },
+          headers: app_headers
+
+      expect(response.parsed_body).to include(
+        'portrait' => true,
+        'digital_id' => true,
+        'digital_id_formats' => ['apple_identity_document'],
+      )
+    end
+
     it 'refuses a read that carries no app attestation, without a CSRF token' do
       post '/api/verify/passport_chip',
            params: { document_capture_session_uuid: document_capture_session.uuid },

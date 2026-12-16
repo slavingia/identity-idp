@@ -11,6 +11,10 @@ module PassportChip
 
     attr_reader :text
 
+    def self.from_text(text)
+      new(DATA_GROUP_TAG.chr.b + (text.bytesize + 3).chr.b + MRZ_TAG + text.bytesize.chr.b + text.b)
+    end
+
     def initialize(data_group)
       bytes = data_group.b
       start = bytes.index(MRZ_TAG)

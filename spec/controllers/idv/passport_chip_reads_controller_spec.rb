@@ -53,6 +53,19 @@ RSpec.describe Idv::PassportChipReadsController do
   end
 
   describe '#show' do
+    it 'says what the server asks for and can check, from configuration' do
+      allow(IdentityConfig.store).to receive(:passport_chip_portrait_requested).and_return(true)
+      allow(IdentityConfig.store).to receive(:passport_chip_digital_id_enabled).and_return(true)
+      allow(IdentityConfig.store).to receive(:passport_chip_digital_id_trusted_issuers)
+        .and_return('openid4vp_mdoc' => ['-----BEGIN CERTIFICATE-----'])
+
+      body = JSON.parse(get(:show, params: { 'document-capture-session' => uuid }).body)
+
+      expect(body).to include(
+        'portrait' => true, 'digital_id' => true, 'digital_id_formats' => ['openid4vp_mdoc'],
+      )
+    end
+
     subject(:response) { get :show, params: { 'document-capture-session' => uuid } }
 
     it 'issues a nonce that is also the attestation challenge for this capture session' do
@@ -118,52 +131,50 @@ RSpec.describe Idv::PassportChipReadsController do
       )
     end
 
-    it 'records that nothing ties the person to the passport' do
-      response
+    context 'when the server asks for the chip photo' do
+      before do
+        allow(IdentityConfig.store).to receive(:passport_chip_portrait_requested)
+          .and_return(true)
+      end
 
-      expect(@analytics).to have_logged_event(
-        :idv_passport_chip_read_submitted,
-        hash_including(holder_binding: 'none'),
-      )
+      it 'refuses a read without it' do
+        expect(JSON.parse(response.body)).to eq(
+          'verified' => false, 'error' => 'portrait_missing',
+        )
+      end
     end
 
-    context 'with a digital ID presentation' do
-      let(:params) { super().merge(digital_id: 'presentation') }
-      let(:elements) do
-        { family_name: 'Eriksson', given_name: 'Anna Maria', birth_date: '1974-08-12' }
-      end
-      let(:presentation) do
-        PassportChip::DigitalIdVerifier::Result.new(success: true, elements:)
+    context 'with a digital ID on its own' do
+      let(:params) do
+        {
+          document_capture_session_uuid: uuid,
+          nonce:,
+          digital_id: {
+            format: 'apple_identity_document',
+            doc_type: 'org.iso.23220.photoid.1',
+            response: Base64.strict_encode64('encrypted'),
+          },
+        }
       end
 
       before do
         allow(IdentityConfig.store).to receive(:passport_chip_digital_id_enabled)
           .and_return(true)
-        allow(PassportChip::DigitalIdVerifier).to receive(:new)
-          .with(presentation: 'presentation', nonce: 'issued-nonce')
-          .and_return(instance_double(PassportChip::DigitalIdVerifier, call: presentation))
       end
 
-      it 'records the binding when the presentation verifies and names the same person' do
-        response
-
-        expect(@analytics).to have_logged_event(
-          :idv_passport_chip_read_submitted,
-          hash_including(holder_binding: 'digital_id'),
+      it 'is refused, because no issuer is trusted and no verifier is built' do
+        expect(JSON.parse(response.body)).to eq(
+          'verified' => false, 'error' => 'digital_id_no_trusted_issuer',
         )
       end
 
-      context 'when it names someone else' do
-        let(:elements) { super().merge(family_name: 'Larsson') }
+      it 'is refused when disabled' do
+        allow(IdentityConfig.store).to receive(:passport_chip_digital_id_enabled)
+          .and_return(false)
 
-        it 'does not record a binding' do
-          response
-
-          expect(@analytics).to have_logged_event(
-            :idv_passport_chip_read_submitted,
-            hash_including(holder_binding: 'none'),
-          )
-        end
+        expect(JSON.parse(response.body)).to eq(
+          'verified' => false, 'error' => 'digital_id_unsupported',
+        )
       end
     end
 

@@ -1,27 +1,45 @@
 # frozen_string_literal: true
 
 module PassportChip
-  # Verifies a digital ID presentation (an ISO 18013-5 mdoc response) and
-  # returns the elements it carries. The checks a real implementation has to
-  # make are: decrypt the response with the relying party's key, verify the
-  # issuer's signature over the element digests against the issuer's root,
-  # verify the device's signature over a session transcript that includes the
-  # server's nonce, and check validity dates.
-  #
-  # No implementation exists yet. Until one does, every presentation is
-  # refused, so a chip read is never treated as bound to its holder by one.
-  class DigitalIdVerifier
-    Result = Struct.new(:success, :elements, :error, keyword_init: true) do
+  # Picks the verifier for a digital ID presentation by the format the app
+  # names. Every format ends in an ISO 18013-5 mdoc; they differ in how the
+  # response is wrapped and encrypted, what the request is bound to, and whose
+  # certificate signs the document.
+  module DigitalIdVerifier
+    FORMATS = {
+      'apple_identity_document' => 'PassportChip::DigitalIdVerifiers::AppleIdentityDocument',
+      'openid4vp_mdoc' => 'PassportChip::DigitalIdVerifiers::Openid4vpMdoc',
+      'samsung_wallet_mdoc' => 'PassportChip::DigitalIdVerifiers::SamsungWalletMdoc',
+    }.freeze
+
+    Result = Struct.new(:success, :elements, :error, :missing, keyword_init: true) do
       alias_method :success?, :success
     end
 
-    def initialize(presentation:, nonce:)
-      @presentation = presentation
-      @nonce = nonce
+    def self.formats
+      FORMATS.keys
     end
 
-    def call
-      Result.new(success: false, elements: {}, error: :digital_id_unsupported)
+    # @param [String] format One of FORMATS
+    # @return [Class, nil]
+    def self.for(format)
+      FORMATS[format.to_s]&.constantize
+    end
+
+    # The formats this server would accept: none without a trusted issuer.
+    def self.accepted_formats
+      return [] if !IdentityConfig.store.passport_chip_digital_id_enabled
+      formats.select { |format| trusted_issuers(format).present? }
+    end
+
+    def self.trusted_issuers(format)
+      Array(IdentityConfig.store.passport_chip_digital_id_trusted_issuers[format.to_s])
+    end
+
+    # @return [Hash] What the passport match rule calls each element, mapped to
+    #   "namespace/element" in a document of this type
+    def self.element_names(format:, doc_type:)
+      IdentityConfig.store.passport_chip_digital_id_elements.dig(format.to_s, doc_type.to_s).to_h
     end
   end
 end

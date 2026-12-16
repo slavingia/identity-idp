@@ -4874,6 +4874,14 @@ module AnalyticsEvents
     track_event('IdV: Not verified visited', **extra)
   end
 
+  # @param [Boolean] success Whether the presentation verified and named the passport's holder
+  # @param [Symbol, nil] error Which check refused it
+  # @param [String, nil] format The presentation format the app named
+  # A native app submitted a digital ID to tie a person to a passport chip read
+  def idv_passport_chip_digital_id_submitted(success:, error: nil, format: nil, **extra)
+    track_event(:idv_passport_chip_digital_id_submitted, success:, error:, format:, **extra)
+  end
+
   # A native app asked for a nonce to read a passport chip for a capture session
   def idv_passport_chip_read_requested(**extra)
     track_event(:idv_passport_chip_read_requested, **extra)
@@ -4885,7 +4893,6 @@ module AnalyticsEvents
   # @param [String, nil] access How the app opened the chip, "PACE" or "BAC"
   # @param [String, nil] issuing_country_code Issuing state from the machine readable zone
   # @param [Integer] submit_attempts Document authentication attempts so far
-  # @param ["digital_id","none",nil] holder_binding What ties the person to the passport
   # A native app submitted a passport chip read
   def idv_passport_chip_read_submitted(
     success:,
@@ -4894,12 +4901,10 @@ module AnalyticsEvents
     error: nil,
     access: nil,
     issuing_country_code: nil,
-    holder_binding: nil,
     **extra
   )
     track_event(
       :idv_passport_chip_read_submitted,
-      holder_binding:,
       success:,
       error:,
       attested:,

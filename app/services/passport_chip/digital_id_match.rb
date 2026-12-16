@@ -11,8 +11,17 @@ module PassportChip
     REQUIRED = %i[family_name given_name birth_date].freeze
     NAME_FIELD_LENGTH = 39
 
-    def initialize(elements:, mrz:)
-      @elements = elements.to_h.symbolize_keys
+    FIELDS = (REQUIRED + %i[document_number issuing_country]).freeze
+
+    # @param [Hash] elements The presentation's elements
+    # @param [PassportChip::Mrz] mrz
+    # @param [Hash, nil] names For each of FIELDS, the key that holds it in
+    #   elements, such as "org.iso.18013.5.1/family_name". Without it the
+    #   elements are taken to be keyed by the field names themselves.
+    def initialize(elements:, mrz:, names: nil)
+      elements = elements.to_h.stringify_keys
+      names = names.presence&.stringify_keys || FIELDS.index_with(&:to_s).stringify_keys
+      @elements = FIELDS.index_with { |field| elements[names[field.to_s].to_s] }
       @mrz = mrz
     end
 
