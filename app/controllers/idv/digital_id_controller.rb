@@ -11,6 +11,7 @@ module Idv
     include RenderConditionConcern
     include Idv::AvailabilityConcern
     include IdvStepConcern
+    include Idv::ReplaceCaptureSessionConcern
     include Idv::DigitalIdResultConcern
 
     REQUEST_SESSION_KEY = :digital_id_request
@@ -23,8 +24,11 @@ module Idv
     before_action :confirm_document_capture_session
 
     def show
+      if document_capture_session.cancelled_at
+        replace_document_capture_session(document_capture_session)
+      end
       document_capture_session.request_wallet_id!
-      document_capture_session.update!(requested_at: Time.zone.now, cancelled_at: nil)
+      document_capture_session.update!(requested_at: Time.zone.now)
       idv_session.flow_path = 'hybrid'
       analytics.idv_digital_id_visited(app_link: false)
 
@@ -72,7 +76,7 @@ module Idv
     # so this puts it back and withdraws the link.
     def destroy
       session.delete(REQUEST_SESSION_KEY)
-      document_capture_session.update!(cancelled_at: Time.zone.now, document_type_requested: nil)
+      replace_document_capture_session(document_capture_session)
       idv_session.flow_path = 'standard'
       analytics.idv_digital_id_left
 

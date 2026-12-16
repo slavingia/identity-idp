@@ -65,5 +65,36 @@ RSpec.feature 'wallet ID step' do
              end
       expect(page).to have_content(note)
     end
+
+    it 'withdraws the link for good on leaving, and gives a new one when chosen again' do
+      click_on t('doc_auth.digital_id.choose_link')
+      withdrawn = DocumentCaptureSession.last
+      expect(app_endpoint_status(withdrawn.uuid)).to eq(200)
+
+      visit idv_digital_id_path
+      click_on t('doc_auth.passport_chip.other_ways')
+
+      expect(withdrawn.reload.cancelled_at).to be_present
+      expect(app_endpoint_status(withdrawn.uuid)).to eq(410)
+
+      visit idv_choose_id_type_path
+      click_on t('doc_auth.digital_id.choose_link')
+
+      expect(page).to have_current_path(idv_digital_id_path)
+      fresh = DocumentCaptureSession.last
+      expect(fresh.uuid).not_to eq(withdrawn.uuid)
+      expect(fresh.cancelled_at).to be_nil
+      expect(fresh.document_type_requested).to eq(Idp::Constants::DocumentTypes::WALLET_ID)
+      expect(page.html).to include(fresh.uuid)
+      expect(page.html).not_to include(withdrawn.uuid)
+      expect(withdrawn.reload.cancelled_at).to be_present
+      expect(app_endpoint_status(withdrawn.uuid)).to eq(410)
+      expect(app_endpoint_status(fresh.uuid)).to eq(200)
+    end
+  end
+
+  def app_endpoint_status(uuid)
+    page.driver.get('/api/verify/digital_id', 'document-capture-session' => uuid)
+    page.driver.status_code
   end
 end
