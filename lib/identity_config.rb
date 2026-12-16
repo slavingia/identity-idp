@@ -458,6 +458,7 @@ module IdentityConfig
     config.add(:outbound_connection_check_url)
     config.add(:participate_in_dap, type: :boolean)
     config.add(:passkey_auth_ab_test_percentage, type: :integer)
+    config.add(:passport_chip_account_hint_enabled, type: :boolean)
     config.add(:passport_chip_app_store_url, type: :string)
     config.add(:passport_chip_csca_certificates, type: :json)
     config.add(:passport_chip_digital_id_elements, type: :json)

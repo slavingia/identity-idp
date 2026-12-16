@@ -77,6 +77,21 @@ RSpec.describe Idv::PassportChipReadsController do
       expect(@analytics).to have_logged_event(:idv_passport_chip_read_requested)
     end
 
+    context 'when configured to hint at the account' do
+      before do
+        allow(IdentityConfig.store).to receive(:passport_chip_account_hint_enabled)
+          .and_return(true)
+      end
+
+      it 'returns the masked email address of the account the read is for' do
+        get :show, params: { 'document-capture-session' => uuid }
+
+        expect(JSON.parse(response.body)['account']).to eq(
+          EmailMasker.mask(user.last_sign_in_email_address.email),
+        )
+      end
+    end
+
     context 'with an unknown capture session' do
       let(:uuid) { 'unknown' }
 
@@ -174,6 +189,46 @@ RSpec.describe Idv::PassportChipReadsController do
         expect(JSON.parse(response.body)).to eq(
           'verified' => false, 'error' => 'digital_id_unsupported',
         )
+      end
+    end
+
+    context 'when the chip has an Active Authentication key' do
+      let(:chip_key) { OpenSSL::PKey::EC.generate('prime256v1') }
+      let(:chip_data_groups) { super().merge(15 => passport_data_group_15(chip_key)) }
+      let(:signed_nonce) { nonce }
+      let(:signature) do
+        passport_plain_ecdsa(
+          chip_key, PassportChip::ActiveAuthentication.challenge(signed_nonce), 'SHA256'
+        )
+      end
+      let(:params) do
+        super().merge(active_authentication: { signature: Base64.strict_encode64(signature) })
+      end
+
+      it 'accepts a signature over the challenge derived from the nonce' do
+        expect(JSON.parse(response.body)).to eq('verified' => true)
+      end
+
+      context 'and the signature answers another nonce' do
+        let(:signed_nonce) { 'a-nonce-from-an-earlier-read' }
+
+        it 'is refused and a failed result is stored' do
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(JSON.parse(response.body)).to eq(
+            'verified' => false, 'error' => 'active_authentication',
+          )
+          expect(document_capture_session.reload.load_result.success?).to eq(false)
+        end
+      end
+
+      context 'and no signature is sent' do
+        let(:params) { super().except(:active_authentication) }
+
+        it 'is refused' do
+          expect(JSON.parse(response.body)).to eq(
+            'verified' => false, 'error' => 'active_authentication',
+          )
+        end
       end
     end
 
