@@ -1,0 +1,26 @@
+<% self.title = t('in_person_proofing.headings.po_search.location') %>
+
+<%= render PageHeadingComponent.new.with_content(t('in_person_proofing.headings.po_search.location')) %>
+
+<p><%= t('in_person_proofing.body.location.po_search.po_search_about') %></p>
+
+<%= form_with url: idv_in_person_location_choice_path, method: :put do %>
+  <label class="usa-label" for="usps_location">
+    <%= t('in_person_proofing.body.location.po_search.address_search_label') %>
+  </label>
+  <div class="usa-hint" id="usps_location_hint">
+    <%= t('in_person_proofing.body.location.po_search.one_line_hint') %>
+  </div>
+  <%= text_field_tag(
+        :usps_location,
+        nil,
+        class: 'usa-input',
+        required: true,
+        autocomplete: 'street-address',
+        aria: { describedby: 'usps_location_hint' },
+        data: { lookup_path: idv_in_person_location_search_path, lookup_param: 'address' },
+      ) %>
+  <%= button_tag t('in_person_proofing.body.location.po_search.continue_button'), type: :submit, class: 'usa-button usa-button--big usa-button--wide margin-top-4' %>
+<% end %>
+
+<%= render 'idv/doc_auth/cancel', step: 'location' %>

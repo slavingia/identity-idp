@@ -278,22 +278,18 @@ RSpec.describe 'native app journey' do
 
       expect(app_page).to include('screen' => 'webauthn', 'script' => false)
       options = app_page['webauthn']
-      expect(options['type']).to eq('get')
-      expect(options['public_key']).to include(
+      expect(options).to include(
+        'kind' => 'get',
         'challenge' => Base64.urlsafe_encode64(webauthn_challenge.pack('C*'), padding: false),
-        'rpId' => 'www.example.com',
-        'allowCredentials' => [
-          {
-            'type' => 'public-key',
-            'id' => Base64.urlsafe_encode64(Base64.decode64(credential_id), padding: false),
-            'transports' => ['internal'],
-          },
-        ],
+        'rp_id' => 'www.example.com',
+        'allow' => [Base64.urlsafe_encode64(Base64.decode64(credential_id), padding: false)],
       )
 
-      form = app_form(action: '/login/two_factor/webauthn')
-      expect(form['fields'].map { |field| field['name'] })
-        .to include(*options['answer']['fields'].keys)
+      form = app_page['forms'][options['form']]
+      expect(form['action']).to eq('/login/two_factor/webauthn')
+      expect(options['fields'].keys)
+        .to eq(%w[credential_id authenticator_data client_data_json signature])
+      expect(form['fields'].map { |field| field['name'] }).to include(*options['fields'].values)
       answer = {
         'credential_id' => credential_id,
         'authenticator_data' => authenticator_data,
@@ -460,24 +456,26 @@ RSpec.describe 'native app journey' do
 
       expect(app_page).to include('screen' => 'webauthn_setup', 'script' => false)
       options = app_page['webauthn']
-      expect(options['type']).to eq('create')
-      expect(options['public_key']).to include(
+      expect(options).to include(
+        'kind' => 'create',
         'challenge' => Base64.urlsafe_encode64(webauthn_challenge.pack('C*'), padding: false),
-        'rp' => { 'id' => 'www.example.com', 'name' => 'www.example.com' },
-        'attestation' => 'none',
-        'excludeCredentials' => [],
-      )
-      expect(options['public_key']['user']).to include(
-        'id' => Base64.urlsafe_encode64([user.id].pack('Q<'), padding: false),
-        'name' => user.email,
-      )
-      expect(options['public_key']['authenticatorSelection']).to include(
-        'authenticatorAttachment' => 'platform',
+        'rp_id' => 'www.example.com',
+        'exclude' => [],
+        'platform' => true,
+        'user' => {
+          'id' => Base64.urlsafe_encode64([user.id].pack('Q<'), padding: false),
+          'name' => user.email,
+        },
       )
 
-      form = app_form(action: '/webauthn_setup')
-      expect(form['fields'].map { |field| field['name'] })
-        .to include(*options['answer']['fields'].keys)
+      form = app_page['forms'][options['form']]
+      expect(form['action']).to start_with('/webauthn_setup')
+      expect(options['fields']).to include(
+        'credential_id' => 'webauthn_id',
+        'attestation_object' => 'attestation_object',
+        'client_data_json' => 'client_data_json',
+      )
+      expect(form['fields'].map { |field| field['name'] }).to include(*options['fields'].values)
       answer = {
         'webauthn_id' => webauthn_id,
         'attestation_object' => platform_auth_attestation_object,
@@ -527,31 +525,30 @@ RSpec.describe 'native app journey' do
       app_submit(app_form(containing: { type: 'checkbox' }), { { type: 'checkbox' } => true })
       app_submit(app_form(button: 'Continue in person'))
 
-      expect(app_page).to include('screen' => 'idv_document_capture', 'script' => true)
-      in_person = app_page['data']['in_person']
-      csrf = { 'X-CSRF-Token' => app_page['csrf_token'] }
+      expect(app_page).to include(
+        'screen' => 'idv_in_person_location', 'path' => '/verify/in_person/usps_locations',
+        'script' => false
+      )
+      form = app_form(containing: { type: 'lookup' })
+      field = form['fields'].find { |candidate| candidate['type'] == 'lookup' }
+      expect(field).to include('label' => be_present, 'hint' => be_present)
+      lookup = field['lookup']
+      csrf = { 'X-CSRF-Token' => app_page['csrf_token'], 'X-Login-App' => '1' }
 
-      post in_person['search']['action'],
-           params: { address: { street_address: '1 Main St',
-                                city: 'Helena',
-                                state: 'MT',
-                                zip_code: '59601' } },
-           headers: csrf, as: :json
-      location = response.parsed_body.first
-      chosen = in_person['choose']['fields'].to_h do |name, template|
-        [name, template.gsub(/\{(\w+)\}/) { location.fetch(Regexp.last_match(1)) }]
-      end
+      post lookup['path'], params: { lookup['param'] => 'Helena' }, headers: csrf, as: :json
+      expect(response.parsed_body).to include('results' => [], 'message' => field['hint'])
 
-      put in_person['choose']['action'],
-          params: Rack::Utils.parse_nested_query(URI.encode_www_form(chosen)),
-          headers: csrf, as: :json
-      expect(response.parsed_body).to eq('success' => true)
+      post lookup['path'], params: { lookup['param'] => '1 Main St, Helena, MT 59601' },
+                           headers: csrf, as: :json
+      location = response.parsed_body['results'].first
+      expect(location.keys).to contain_exactly('value', 'label', 'hint')
+
+      app_submit(form, { { type: 'lookup' } => location['value'] })
       expect(user.establishing_in_person_enrollment.selected_location_details).to include(
-        'name' => location['name'],
+        'name' => location['label'],
         'formatted_city_state_zip' => 'MILWAUKEE, WI, 53202-9998',
       )
 
-      app_open(in_person['next'])
       expect(app_page).to include('screen' => 'idv_in_person_state_id', 'script' => false)
       form = app_form(containing: 'First name')
       dates = form['fields'].select { |field| field['mask'] == 'date' }
@@ -592,9 +589,15 @@ RSpec.describe 'native app journey' do
       expect(app_page['data']['in_person']).to include(
         'enrollment_code' => enrollment.enrollment_code,
         'barcode_format' => 'code128',
-        'location' => hash_including('name' => location['name']),
+        'location' => hash_including('name' => location['label']),
       )
-      expect(app_body_text).to include(location['name'])
+      expect(app_page['data']['pending']).to eq('in_person')
+      expect(app_page['body']).to include(
+        hash_including(
+          'type' => 'barcode', 'format' => 'code128', 'value' => enrollment.enrollment_code,
+        ),
+      )
+      expect(app_body_text).to include(location['label'])
     end
   end
 
@@ -641,6 +644,7 @@ RSpec.describe 'native app journey' do
 
       app_open('/verify/by_mail/enter_code')
       expect(app_page).to include('screen' => 'idv_enter_letter_code', 'script' => false)
+      expect(app_page['data']['pending']).to eq('letter')
       form = app_form(containing: { type: 'text' })
       app_submit(form, { { type: 'text' } => 'WRONGCODE1' })
       expect(app_page['screen']).to eq('idv_enter_letter_code')
@@ -671,13 +675,39 @@ RSpec.describe 'native app journey' do
       expect(app_page['screen']).to eq('account'), -> { app_page.slice('screen', 'alert').to_s }
     end
 
-    it 'lists the ways to sign in, each with where to remove it' do
+    it 'lists the ways to sign in, and removes one from a form on its own page' do
+      create(:backup_code_configuration, user:)
+      configuration = user.auth_app_configurations.first
       app_open('/account/two_factor_authentication')
 
       expect(app_page).to include('screen' => 'methods', 'script' => false)
       expect(app_page['data']['authenticators']).to contain_exactly(
-        hash_including('name' => user.auth_app_configurations.first.name, 'remove' => be_present),
+        hash_including('name' => configuration.name, 'remove' => be_present),
       )
+
+      app_open(app_page['links'].find { |link| link['text'] == 'Manage' }['href'])
+      form = app_page['forms'].find { |candidate| candidate['method'] == 'delete' }
+      expect(form['submits']).to match([{ 'label' => start_with('Delete'), 'primary' => false }])
+      app_submit(form)
+
+      expect(user.reload.auth_app_configurations).to be_empty
+      expect(app_page['screen']).to eq('account')
+    end
+
+    it 'gives the address that opens an authentication app on the phone' do
+      app_open('/authenticator_setup')
+
+      link = app_page['links'].find { |candidate| candidate['href'].start_with?('otpauth://') }
+      expect(link).to include('external' => true)
+      expect(link['href']).to include("secret=#{app_page['data']['totp_secret']}")
+    end
+
+    it 'does not offer a government employee ID, and says where to use one' do
+      delete '/logout', headers: { 'X-Login-App' => '1' }
+      app_open('/')
+
+      expect(app_page['links'].map { |link| link['href'] }.grep(/piv_cac/)).to be_empty
+      expect(app_body_text).to include(t('account.login.piv_cac_on_website'))
     end
 
     it 'deletes the account, after asking for the password' do
