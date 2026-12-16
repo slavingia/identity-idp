@@ -39,9 +39,13 @@
       ) { t('forms.buttons.continue') } %>
 </div>
 
-<p class="margin-top-4">
-  <%= link_to t('doc_auth.passport_chip.other_ways'), idv_choose_id_type_path, class: 'link-sent-back-link' %>
-</p>
+<div class="margin-top-4">
+  <%= button_to(
+        idv_passport_chip_path,
+        method: :delete,
+        class: 'usa-button usa-button--unstyled link-sent-back-link',
+      ) { t('doc_auth.passport_chip.other_ways') } %>
+</div>
 
 <% if FeatureManagement.doc_capture_polling_enabled? %>
   <%= content_tag 'script', '', data: {

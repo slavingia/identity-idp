@@ -4881,6 +4881,11 @@ module AnalyticsEvents
     track_event(:idv_passport_chip_digital_id_submitted, success:, error:, format:, **extra)
   end
 
+  # The person left the page that sends them to the native app, to choose another kind of ID
+  def idv_passport_chip_left(**extra)
+    track_event(:idv_passport_chip_left, **extra)
+  end
+
   # A native app asked for a nonce to read a passport chip for a capture session
   def idv_passport_chip_read_requested(**extra)
     track_event(:idv_passport_chip_read_requested, **extra)
