@@ -8,7 +8,7 @@ RSpec.feature 'passport chip hand-off step' do
   let(:top_suggestion) { 100 }
   let(:recovery) { 0 }
   let(:platforms) { ['iphone'] }
-  let(:suggestion_button) { t('doc_auth.passport_chip.suggestion.button', app_name: APP_NAME) }
+  let(:suggestion_button) { t('doc_auth.passport_chip.suggestion.button') }
 
   before do
     stub_passport_chip_offer(top_suggestion:, recovery:, platforms:)
