@@ -9,7 +9,7 @@ module Idv
     include Idv::AvailabilityConcern
     include IdvStepConcern
 
-    check_or_render_not_found -> { IdentityConfig.store.passport_chip_in_app_enabled }
+    check_or_render_not_found -> { FeatureManagement.passport_chip_in_app_enabled? }
     before_action :confirm_document_capture_session
 
     def show
