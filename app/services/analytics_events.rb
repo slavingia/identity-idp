@@ -474,7 +474,6 @@ module AnalyticsEvents
     track_event(:app_attestation_verified, success:, platform:, enrolled:, error:, **extra)
   end
 
-
   # Temporary event:
   # Tracks when the AAL value that we are returning to the integration
   # is different from the actual asserted value
@@ -4906,7 +4905,6 @@ module AnalyticsEvents
   # @param [Symbol, nil] error Which check refused the read
   # @param [Boolean] attested Whether the request carried a verified app attestation
   # @param [String, nil] access How the app opened the chip, "PACE" or "BAC"
-  # @param [String, nil] issuing_country_code Issuing state from the machine readable zone
   # @param [Integer] submit_attempts Document authentication attempts so far
   # A native app submitted a passport chip read
   def idv_passport_chip_read_submitted(
@@ -4915,7 +4913,6 @@ module AnalyticsEvents
     submit_attempts:,
     error: nil,
     access: nil,
-    issuing_country_code: nil,
     **extra
   )
     track_event(
@@ -4924,7 +4921,6 @@ module AnalyticsEvents
       error:,
       attested:,
       access:,
-      issuing_country_code:,
       submit_attempts:,
       **extra,
     )
@@ -4984,7 +4980,6 @@ module AnalyticsEvents
   def idv_passport_chip_visited(app_link:, **extra)
     track_event(:idv_passport_chip_visited, app_link:, **extra)
   end
-
 
   # @param [String] acuantCaptureMode
   # @param [Boolean] acuant_sdk_upgrade_a_b_testing_enabled

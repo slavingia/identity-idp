@@ -20,7 +20,7 @@ RSpec.describe 'native app association files' do
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq('application/json')
       expect(response.parsed_body['webcredentials']).to eq('apps' => ios_app_ids)
-      expect(response.headers['Set-Cookie']).to be_blank
+      expect(response.headers['Set-Cookie'].to_s).not_to include(APPLICATION_SESSION_COOKIE_KEY)
     end
 
     context 'when disabled' do

@@ -56,12 +56,11 @@ module Idv
         error: failure,
         attested: app_attested?,
         access: params.dig(:device, :access).to_s.presence,
-        issuing_country_code: result&.mrz&.issuing_country_code,
         submit_attempts: rate_limiter.attempts,
       )
 
       if failure
-        render json: { verified: false, error: failure }, status: :unprocessable_entity
+        render json: { verified: false, error: failure }, status: :unprocessable_content
       else
         render json: { verified: true, next: next_step }.compact
       end
@@ -74,7 +73,7 @@ module Idv
       record_digital_id(failure)
 
       if failure
-        render json: { verified: false, error: failure }, status: :unprocessable_entity
+        render json: { verified: false, error: failure }, status: :unprocessable_content
       else
         render json: { verified: true }
       end

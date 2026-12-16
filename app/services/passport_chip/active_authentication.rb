@@ -120,7 +120,7 @@ module PassportChip
       digest = representative[(-trailer - length)...-trailer]
       return false if m1.nil? || digest.nil?
       ActiveSupport::SecurityUtils.secure_compare(
-        OpenSSL::Digest.digest(name, m1 + challenge), digest,
+        OpenSSL::Digest.digest(name, m1 + challenge), digest
       )
     end
 
