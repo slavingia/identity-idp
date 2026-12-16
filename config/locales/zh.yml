@@ -576,6 +576,8 @@ doc_auth.digital_id.get_app_info: 该应用程序向你手机的钱包请求你�
 doc_auth.digital_id.heading: 使用数字钱包中的身份证件进行验证
 doc_auth.digital_id.info: 如果你已将身份证件添加到手机钱包中，可以分享该证件，而无需为身份证件拍照。你的手机会征求你的许可，并显示将分享的内容。
 doc_auth.digital_id.unavailable: 此选项目前不可用。
+doc_auth.digital_id.waiting_no_polling: 应用程序完成后，在这里点击“继续”，完成验证身份。
+doc_auth.digital_id.waiting_polling: 你在应用程序中分享身份证件后，下一步将会自动加载。
 doc_auth.errors.alerts.address_check: 我们读取不到你身份证件上的地址。尝试重拍。
 doc_auth.errors.alerts.barcode_content_check: 我们读取不到你身份证件背面的条形码。可能是条形码有问题，也可能是条形码类型很新，我们还不认识。如果你有别的身份证件， 请使用。
 doc_auth.errors.alerts.barcode_read_check: 我们读取不到你身份证件背面的条形码尝试重拍一张照片。

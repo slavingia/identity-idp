@@ -67,6 +67,18 @@ module Idv
       end
     end
 
+    # Leaves this page for the choice of ID. Showing it put the session on the
+    # path that waits for a phone, and the choice is only shown off that path,
+    # so this puts it back and withdraws the link.
+    def destroy
+      session.delete(REQUEST_SESSION_KEY)
+      document_capture_session.update!(cancelled_at: Time.zone.now, document_type_requested: nil)
+      idv_session.flow_path = 'standard'
+      analytics.idv_digital_id_left
+
+      redirect_to idv_choose_id_type_url
+    end
+
     private
 
     def app_offered?

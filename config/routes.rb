@@ -499,9 +499,11 @@ Rails.application.routes.draw do
       get '/digital_id' => 'digital_id#show'
       post '/digital_id/request' => 'digital_id#new'
       post '/digital_id' => 'digital_id#create'
+      delete '/digital_id' => 'digital_id#destroy'
       get '/passport_chip' => 'passport_chip_app#show',
           constraints: ->(request) { request.params['document-capture-session'].present? }
       get '/passport_chip' => 'passport_chip#show'
+      delete '/passport_chip' => 'passport_chip#destroy'
       get '/link_sent' => 'link_sent#show'
       put '/link_sent' => 'link_sent#update'
       get '/link_sent/poll' => 'link_sent_poll#show'

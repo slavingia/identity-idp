@@ -565,6 +565,8 @@ doc_auth.digital_id.get_app_info: The app asks your phone’s wallet for your ID
 doc_auth.digital_id.heading: Verify with an ID from your digital wallet
 doc_auth.digital_id.info: If you have added an ID to the wallet on your phone, you can share it instead of taking photos of your ID. Your phone asks for your permission and shows what will be shared.
 doc_auth.digital_id.unavailable: This option is not available right now.
+doc_auth.digital_id.waiting_no_polling: When the app has finished, click Continue here to finish verifying your identity.
+doc_auth.digital_id.waiting_polling: The next step will load automatically after you share your ID in the app.
 doc_auth.errors.alerts.address_check: We couldn’t read the address on your ID. Try taking new pictures.
 doc_auth.errors.alerts.barcode_content_check: We couldn’t read the barcode on the back of your ID. It could be because of a problem with the barcode, or the barcode is a new type that we don’t recognize yet. Use another ID if you have one.
 doc_auth.errors.alerts.barcode_read_check: We couldn’t read the barcode on the back of your ID. Try taking a new picture.

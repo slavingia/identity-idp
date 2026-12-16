@@ -22,6 +22,19 @@ module Idv
       @qr_code = RQRCode::QRCode.new(@app_link).as_png(size: 240).to_data_url
     end
 
+    # Leaves the hand-off for the choice of ID. Showing this page put the
+    # session on the path that waits for a phone, and the choice is only shown
+    # off that path, so this puts it back and withdraws the link.
+    def destroy
+      document_capture_session.update!(
+        cancelled_at: Time.zone.now, passport_status: nil, document_type_requested: nil,
+      )
+      idv_session.flow_path = 'standard'
+      analytics.idv_passport_chip_left
+
+      redirect_to idv_choose_id_type_url
+    end
+
     private
 
     def document_capture_session

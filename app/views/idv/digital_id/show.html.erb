@@ -32,6 +32,13 @@
     <%= link_to t('doc_auth.passport_chip.app_link', app_name: APP_NAME), @app_link, class: 'usa-button usa-button--outline usa-button--wide' %>
   </p>
   <%= render 'idv/passport_chip/store_links' %>
+  <%= render AlertComponent.new(type: :info, class: 'margin-top-4') do %>
+    <% if FeatureManagement.doc_capture_polling_enabled? %>
+      <%= t('doc_auth.digital_id.waiting_polling') %>
+    <% else %>
+      <%= t('doc_auth.digital_id.waiting_no_polling') %>
+    <% end %>
+  <% end %>
 <% end %>
 
 <% if @web_formats.blank? && @app_link.blank? %>
@@ -51,9 +58,13 @@
   </div>
 <% end %>
 
-<p class="margin-top-4">
-  <%= link_to t('doc_auth.passport_chip.other_ways'), idv_choose_id_type_path, class: 'link-sent-back-link' %>
-</p>
+<div class="margin-top-4">
+  <%= button_to(
+        idv_digital_id_path,
+        method: :delete,
+        class: 'usa-button usa-button--unstyled link-sent-back-link',
+      ) { t('doc_auth.passport_chip.other_ways') } %>
+</div>
 
 <% if @web_formats.present? %>
   <%= javascript_packs_tag_once 'digital-id' %>

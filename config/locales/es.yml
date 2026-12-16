@@ -576,6 +576,8 @@ doc_auth.digital_id.get_app_info: La aplicación solicita su identificación a l
 doc_auth.digital_id.heading: Verifique con una identificación de su billetera digital
 doc_auth.digital_id.info: Si agregó una identificación a la billetera de su teléfono, puede compartirla en lugar de tomar fotos de su identificación. Su teléfono le pide permiso y le muestra lo que se compartirá.
 doc_auth.digital_id.unavailable: Esta opción no está disponible en este momento.
+doc_auth.digital_id.waiting_no_polling: Cuando la aplicación haya terminado, haga clic en “Continuar” para terminar la verificación de su identidad.
+doc_auth.digital_id.waiting_polling: El siguiente paso se cargará automáticamente después de que comparta su identificación en la aplicación.
 doc_auth.errors.alerts.address_check: No pudimos leer la dirección en su identificación. Intente tomar nuevas fotos.
 doc_auth.errors.alerts.barcode_content_check: No pudimos leer el código de barras en el reverso de su identificación. Puede ser debido a un problema con el código de barras, o bien el código de barras es de un tipo nuevo que aún no reconocemos. Use otra identificación que tenga.
 doc_auth.errors.alerts.barcode_read_check: No pudimos leer el código de barras en el reverso de su identificación. Intente tomar una nueva foto.

@@ -1540,6 +1540,11 @@ module AnalyticsEvents
     )
   end
 
+  # The person left the page that offers a wallet ID, to choose another kind of ID
+  def idv_digital_id_left(**extra)
+    track_event(:idv_digital_id_left, **extra)
+  end
+
   # @param ["web","app"] source Whether a browser or the native app will ask the wallet
   # @param [Array<String>] formats The presentation formats offered
   # A request for a digital ID from a phone's wallet was issued
@@ -4921,6 +4926,11 @@ module AnalyticsEvents
   # Tracks when user reaches verify errors due to being rejected due to fraud
   def idv_not_verified_visited(**extra)
     track_event('IdV: Not verified visited', **extra)
+  end
+
+  # The person left the page that sends them to the native app, to choose another kind of ID
+  def idv_passport_chip_left(**extra)
+    track_event(:idv_passport_chip_left, **extra)
   end
 
   # A native app asked for a nonce to read a passport chip for a capture session
