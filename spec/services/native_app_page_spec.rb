@@ -228,24 +228,20 @@ RSpec.describe NativeAppPage do
 
     it 'gives the options in the form a native passkey API takes' do
       expect(page[:script]).to eq(false)
-      expect(page[:webauthn]).to include(type: 'create')
-      expect(page[:webauthn][:public_key]).to include(
+      expect(page[:webauthn]).to include(
+        kind: 'create',
+        rp_id: 'secure.example.gov',
         challenge: 'AQID',
-        rp: { id: 'secure.example.gov', name: 'secure.example.gov' },
-        user: { id: 'AgEAAAAAAAA', name: 'person@example.com', displayName: 'person@example.com' },
-        attestation: 'none',
-        authenticatorSelection: {
-          userVerification: 'discouraged',
-          authenticatorAttachment: 'platform',
-          residentKey: 'preferred',
-        },
-        excludeCredentials: [
-          { type: 'public-key', id: 'YWJj_w' },
-          { type: 'public-key', id: 'ZGVm' },
-        ],
+        user: { id: 'AgEAAAAAAAA', name: 'person@example.com' },
+        exclude: %w[YWJj_w ZGVm],
+        platform: true,
+        form: 0,
+        encoding: 'base64',
       )
-      expect(page[:webauthn][:answer][:fields].keys).to include(
-        :webauthn_id, :attestation_object, :client_data_json
+      expect(page[:webauthn][:fields]).to include(
+        credential_id: 'webauthn_id',
+        attestation_object: 'attestation_object',
+        client_data_json: 'client_data_json',
       )
     end
   end
@@ -348,6 +344,89 @@ RSpec.describe NativeAppPage do
             remove: '/api/internal/two_factor_authentication/webauthn/7',
           },
         ],
+      )
+    end
+  end
+
+  context 'with a field whose choices come from a search' do
+    let(:controller_path) { 'idv/in_person/location' }
+    let(:html) do
+      <<~HTML
+        <main><form action="/verify/in_person/location" method="post">
+          <label for="place">Address</label>
+          <input id="place" name="usps_location" type="text"
+            data-lookup-path="/verify/in_person/location/search" data-lookup-param="address">
+          <button type="submit" class="usa-button usa-button--danger">Remove</button>
+        </form></main>
+      HTML
+    end
+
+    it 'says where the search is and what it takes, and a removal is never the main button' do
+      form = page[:forms].first
+
+      expect(form[:fields].first).to include(
+        type: 'lookup',
+        label: 'Address',
+        lookup: { path: '/verify/in_person/location/search', param: 'address' },
+      )
+      expect(form[:submits]).to eq([{ label: 'Remove', primary: false }])
+    end
+  end
+
+  context 'with a barcode' do
+    let(:controller_path) { 'idv/in_person/ready_to_verify' }
+    let(:html) do
+      <<~HTML
+        <main><div role="figure"><img src="data:image/png;base64,AAAA" alt="Barcode">
+          <div><span class="usa-sr-only">Enrollment code:</span> 1234-5678-9012-3456</div>
+        </div></main>
+      HTML
+    end
+
+    it 'gives the number for an app to draw' do
+      expect(page[:body]).to eq(
+        [
+          {
+            type: 'barcode',
+            format: 'code128',
+            value: '1234567890123456',
+            text: '1234-5678-9012-3456',
+          },
+        ],
+      )
+    end
+  end
+
+  context 'with the sign-in page, which offers a government employee ID' do
+    subject(:page) do
+      described_class.new(
+        html:, controller_path:, path:, csrf_token: 'token', host: 'secure.example.gov',
+        extra_links: [{ text: 'Authentication app', href: 'otpauth://totp/a?secret=B' }]
+      ).as_json
+    end
+
+    let(:controller_path) { 'users/sessions' }
+    let(:html) do
+      <<~HTML
+        <main><a href="https://secure.example.gov/login/piv_cac">Government employee ID</a>
+          <a href="/sign_up/enter_email">Create an account</a>
+          <form action="/login/two_factor/options" method="post">
+            <input type="radio" name="selection" value="piv_cac" id="a"><label for="a">ID</label>
+            <input type="radio" name="selection" value="sms" id="b"><label for="b">Text</label>
+          </form></main>
+      HTML
+    end
+
+    it 'leaves it out, says where to use one, and adds the links it is given' do
+      expect(page[:links]).to eq(
+        [
+          { text: 'Create an account', href: '/sign_up/enter_email', external: false },
+          { text: 'Authentication app', href: 'otpauth://totp/a?secret=B', external: true },
+        ],
+      )
+      expect(page[:forms].first[:fields].map { |field| field[:value] }).to eq(['sms'])
+      expect(page[:body]).to eq(
+        [{ type: 'text', text: I18n.t('account.login.piv_cac_on_website') }],
       )
     end
   end

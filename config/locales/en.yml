@@ -96,6 +96,7 @@ account.links.regenerate_personal_key: Reset
 account.login.forced_reauthentication_notice_html: '<strong>%{sp_name}</strong> needs you to enter your email and password again.'
 account.login.forgot_password: Forgot password?
 account.login.piv_cac: Sign in with your government employee ID
+account.login.piv_cac_on_website: PIV or CAC? Sign in on the website.
 account.login.tab_navigation: Account creation tabs
 account.navigation.add_authentication_apps: Add authentication apps
 account.navigation.add_email: Add email address
@@ -1423,6 +1424,7 @@ in_person_proofing.body.location.po_search.continue_button: Continue
 in_person_proofing.body.location.po_search.is_searching_message: Searching for Post Office locations…
 in_person_proofing.body.location.po_search.none_found: Sorry, there are no participating Post Offices within 50 miles of %{address}
 in_person_proofing.body.location.po_search.none_found_tip: You can search using a different address, or add photos of your ID to try and verify your identity online again.
+in_person_proofing.body.location.po_search.one_line_hint: 'Enter the street, city, state and ZIP Code. For example: 100 Main St, Helena, MT 59601'
 in_person_proofing.body.location.po_search.po_search_about: You can verify your identity in person at a local participating United States Post Office.
 in_person_proofing.body.location.po_search.results_description.one: There is one participating Post Office within 50 miles of %{address}.
 in_person_proofing.body.location.po_search.results_description.other: There are %{count} participating Post Offices within 50 miles of %{address}.
