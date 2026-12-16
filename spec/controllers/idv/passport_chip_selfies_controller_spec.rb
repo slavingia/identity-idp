@@ -1,0 +1,164 @@
+require 'rails_helper'
+
+RSpec.describe Idv::PassportChipSelfiesController do
+  let(:user) { create(:user) }
+  let(:document_capture_session) do
+    DocumentCaptureSession.create!(user:, requested_at: Time.zone.now)
+  end
+  let(:uuid) { document_capture_session.uuid }
+  let(:attested) { true }
+  let(:liveness_required) { true }
+  let(:portrait) { PassportChip::Portrait.new(image: "\xFF\xD8\xFFchip".b, format: 'jpeg') }
+  let(:comparison) { FaceMatch::Result.new(match: true, live: true, score: 0.98, vendor: 'spec') }
+  let(:adapter) do
+    instance_double(FaceMatch::Adapters::Refusing, begin_capture: nil, compare: comparison)
+  end
+
+  before do
+    stub_analytics
+    allow(IdentityConfig.store).to receive_messages(
+      passport_chip_in_app_enabled: true,
+      passport_chip_portrait_requested: true,
+      face_match_liveness_required: liveness_required,
+    )
+    allow(controller).to receive(:app_attested?).and_return(attested)
+    allow(FaceMatch).to receive(:adapter).and_return(adapter)
+    document_capture_session.request_passport_book!
+    document_capture_session.store_result_from_response(
+      DocAuth::Response.new(
+        success: true,
+        pii_from_doc: Pii::Passport.new(**Idp::Constants::MOCK_IDV_APPLICANT_WITH_PASSPORT),
+      ),
+      attempt: 1,
+      mrz_response: DocAuth::Response.new(success: true),
+    )
+    PassportChip::StoredPortrait.keep(uuid, portrait)
+  end
+
+  describe '#show' do
+    it 'issues a nonce that is also the attestation challenge' do
+      get :show, params: { 'document-capture-session' => uuid }
+
+      body = JSON.parse(response.body)
+      expect(body.keys).to contain_exactly('nonce', 'expires_in')
+      expect(session[AppAttestationConcern::CHALLENGE_SESSION_KEY]['value']).to eq(body['nonce'])
+    end
+
+    it 'passes on what the comparison service asks the app to run' do
+      allow(adapter).to receive(:begin_capture)
+        .with(reference: portrait.image)
+        .and_return('kind' => 'aws_face_liveness', 'session_id' => 'session-1')
+
+      get :show, params: { 'document-capture-session' => uuid }
+
+      expect(JSON.parse(response.body)['capture']).to eq(
+        'kind' => 'aws_face_liveness', 'session_id' => 'session-1',
+      )
+    end
+
+    it 'is refused when no chip photo is held for the session' do
+      PassportChip::StoredPortrait.discard(uuid)
+
+      get :show, params: { 'document-capture-session' => uuid }
+
+      expect(JSON.parse(response.body)).to eq('verified' => false, 'error' => 'chip_read_missing')
+    end
+
+    it 'is not found unless the server asks for the chip photo' do
+      allow(IdentityConfig.store).to receive(:passport_chip_portrait_requested).and_return(false)
+
+      get :show, params: { 'document-capture-session' => uuid }
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe '#create' do
+    let(:nonce) { 'issued-nonce' }
+    let(:selfie) { "\xFF\xD8\xFFselfie".b }
+    let(:params) do
+      {
+        document_capture_session_uuid: uuid,
+        nonce:,
+        selfie: { image: Base64.strict_encode64(selfie) },
+      }
+    end
+
+    subject(:response) do
+      session[described_class::NONCE_SESSION_KEY] = { 'value' => 'issued-nonce', 'uuid' => uuid }
+      post :create, params:, as: :json
+    end
+
+    it 'compares the selfie with the chip photo and records a passed selfie' do
+      expect(JSON.parse(response.body)).to eq('verified' => true)
+      expect(adapter).to have_received(:compare)
+        .with(reference: portrait.image, probe: selfie, capture: nil)
+
+      result = document_capture_session.reload.load_result
+      expect(result.selfie_check_passed?).to eq(true)
+      expect(PassportChip::StoredPortrait.image_for(uuid)).to be_nil
+      expect(@analytics).to have_logged_event(
+        :idv_passport_chip_selfie_submitted,
+        hash_including(success: true, match: true, live: true, vendor: 'spec'),
+      )
+    end
+
+    context 'when the faces do not match' do
+      let(:comparison) { FaceMatch::Result.new(match: false, live: true) }
+
+      it 'records a failed selfie and keeps the photo for another try' do
+        expect(JSON.parse(response.body)).to eq('verified' => false, 'error' => 'selfie_no_match')
+        expect(document_capture_session.reload.load_result.selfie_status).to eq(:fail)
+        expect(PassportChip::StoredPortrait.image_for(uuid)).to eq(portrait.image)
+      end
+    end
+
+    context 'when the service matches faces but does not judge liveness' do
+      let(:comparison) { FaceMatch::Result.new(match: true, live: nil) }
+
+      it 'does not pass while liveness is required' do
+        expect(JSON.parse(response.body)).to eq(
+          'verified' => false, 'error' => 'selfie_liveness_unavailable',
+        )
+        expect(document_capture_session.reload.load_result.selfie_check_passed?).to eq(false)
+      end
+
+      context 'and liveness is not required' do
+        let(:liveness_required) { false }
+
+        it 'passes' do
+          expect(JSON.parse(response.body)).to eq('verified' => true)
+        end
+      end
+    end
+
+    context 'when the service cannot answer' do
+      let(:comparison) { FaceMatch::Result.new(match: false, error: :timeout) }
+
+      it 'is refused without recording a selfie either way' do
+        expect(JSON.parse(response.body)).to eq(
+          'verified' => false, 'error' => 'selfie_unavailable',
+        )
+        expect(document_capture_session.reload.load_result.selfie_status)
+          .to eq(:not_processed)
+      end
+    end
+
+    context 'without a verified app attestation' do
+      let(:attested) { false }
+
+      it 'is refused before anything is compared' do
+        expect(JSON.parse(response.body)).to eq('verified' => false, 'error' => 'attestation')
+        expect(adapter).not_to have_received(:compare)
+      end
+    end
+
+    context 'with a nonce that was not issued' do
+      let(:nonce) { 'another' }
+
+      it 'is refused' do
+        expect(JSON.parse(response.body)).to eq('verified' => false, 'error' => 'nonce')
+      end
+    end
+  end
+end

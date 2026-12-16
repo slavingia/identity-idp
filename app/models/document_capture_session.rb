@@ -65,6 +65,20 @@ class DocumentCaptureSession < ApplicationRecord
     save!
   end
 
+  # Records the outcome of a face comparison made apart from document
+  # authentication, such as a selfie compared with a passport chip's photo.
+  def store_selfie_status(selfie_status)
+    session_result = load_result
+    return false if session_result.nil? || !session_result.success?
+
+    session_result.selfie_status = selfie_status
+    EncryptedRedisStructStorage.store(
+      session_result,
+      expires_in: IdentityConfig.store.doc_capture_request_valid_for_minutes.minutes.in_seconds,
+    )
+    true
+  end
+
   def store_failed_auth_data(front_image_fingerprint:, back_image_fingerprint:,
                              passport_image_fingerprint:, selfie_image_fingerprint:,
                              doc_auth_success:, selfie_status:, attempt:, errors: nil,

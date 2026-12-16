@@ -48,6 +48,7 @@ module Idv
       failure ||= result.error
       rate_limiter.increment! if result
       store_result(result) if result
+      keep_portrait if result&.success?
       record_digital_id(digital_id_failure(result.mrz)) if result&.success? && digital_id_sent?
 
       analytics.idv_passport_chip_read_submitted(
@@ -115,6 +116,14 @@ module Idv
 
     def digital_id_formats
       PassportChip::DigitalIdVerifier.accepted_formats
+    end
+
+    # The photo is kept only when the server asked for it, and its hash has
+    # already been checked against the security object with the other groups.
+    def keep_portrait
+      return if !IdentityConfig.store.passport_chip_portrait_requested
+      portrait = PassportChip::Portrait.from_data_group(data_groups[PORTRAIT_DATA_GROUP.to_i])
+      PassportChip::StoredPortrait.keep(document_capture_session.uuid, portrait) if portrait
     end
 
     def portrait_missing?
