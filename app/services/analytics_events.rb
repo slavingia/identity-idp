@@ -474,7 +474,6 @@ module AnalyticsEvents
     track_event(:app_attestation_verified, success:, platform:, enrolled:, error:, **extra)
   end
 
-
   # Temporary event:
   # Tracks when the AAL value that we are returning to the integration
   # is different from the actual asserted value
@@ -4917,7 +4916,6 @@ module AnalyticsEvents
   def idv_passport_chip_visited(app_link:, **extra)
     track_event(:idv_passport_chip_visited, app_link:, **extra)
   end
-
 
   # @param [String] acuantCaptureMode
   # @param [Boolean] acuant_sdk_upgrade_a_b_testing_enabled

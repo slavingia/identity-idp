@@ -13,9 +13,8 @@ RSpec.describe PassportChip::ActiveAuthentication do
   subject(:check) { described_class.new(data_groups:, nonce:, signature:) }
 
   it 'derives eight bytes from the nonce' do
-    expected = OpenSSL::Digest::SHA256.digest(
-      'login-passport-chip-active-authentication-v1:issued-nonce',
-    )[0, 8]
+    prefix = 'login-passport-chip-active-authentication-v1:'
+    expected = OpenSSL::Digest.digest('SHA256', "#{prefix}issued-nonce")[0, 8]
 
     expect(challenge).to eq(expected)
     expect(described_class.challenge('another')).not_to eq(challenge)

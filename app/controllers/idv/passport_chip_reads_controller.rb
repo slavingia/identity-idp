@@ -59,7 +59,7 @@ module Idv
       )
 
       if failure
-        render json: { verified: false, error: failure }, status: :unprocessable_entity
+        render json: { verified: false, error: failure }, status: :unprocessable_content
       else
         render json: { verified: true, next: next_step }.compact
       end
@@ -72,7 +72,7 @@ module Idv
       record_digital_id(failure)
 
       if failure
-        render json: { verified: false, error: failure }, status: :unprocessable_entity
+        render json: { verified: false, error: failure }, status: :unprocessable_content
       else
         render json: { verified: true }
       end

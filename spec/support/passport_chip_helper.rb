@@ -22,7 +22,7 @@ module PassportChipHelper
   )
     certificate = OpenSSL::X509::Certificate.new
     certificate.version = 2
-    certificate.serial = SecureRandom.random_number(2**64)
+    certificate.serial = SecureRandom.random_number(2 ** 64)
     certificate.subject = OpenSSL::X509::Name.parse(subject)
     certificate.issuer = issuer&.subject || certificate.subject
     certificate.public_key = key
@@ -41,7 +41,7 @@ module PassportChipHelper
     content_info = passport_signed_data(
       content: passport_security_object_content(data_groups),
       content_type: '2.23.136.1.1.1',
-      signer_key:, signer_certificate:, scheme:,
+      signer_key:, signer_certificate:, scheme:
     )
     OpenSSL::ASN1::ASN1Data.new([content_info], 23, :APPLICATION).to_der
   end

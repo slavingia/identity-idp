@@ -88,7 +88,10 @@ RSpec.describe PassportChip::DigitalIdVerifier do
       )
 
       expect(
-        described_class.element_names(format: 'openid4vp_dc_api', doc_type: 'org.iso.18013.5.1.mDL'),
+        described_class.element_names(
+          format: 'openid4vp_dc_api',
+          doc_type: 'org.iso.18013.5.1.mDL',
+        ),
       ).to eq('family_name' => 'ns/family_name')
       expect(described_class.element_names(format: 'openid4vp_dc_api', doc_type: 'other')).to eq({})
     end

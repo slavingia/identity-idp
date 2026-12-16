@@ -5,7 +5,7 @@ module PassportChip
   # format (TD3: two lines of 44 characters, ICAO Doc 9303 part 4).
   class Mrz
     DATA_GROUP_TAG = 0x61
-    MRZ_TAG = "\x5F\x1F".b
+    MRZ_TAG = "\x5F\x1F".b.freeze
     LENGTH = 88
     WEIGHTS = [7, 3, 1].freeze
 
@@ -40,12 +40,19 @@ module PassportChip
     end
 
     def document_code = clean(line1[0, 2])
+
     def issuing_country_code = clean(line1[2, 3])
+
     def last_name = names.first
+
     def first_name = names[1]
+
     def middle_name = names[2..].to_a.join(' ').presence
+
     def document_number = clean(line2[0, 9])
+
     def nationality_code = clean(line2[10, 3])
+
     def sex = { 'M' => 'male', 'F' => 'female' }[line2[20]]
 
     def birth_date(today: Time.zone.today)
@@ -64,6 +71,7 @@ module PassportChip
     private
 
     def line1 = text[0, 44]
+
     def line2 = text[44, 44]
 
     def names
