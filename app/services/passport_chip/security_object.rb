@@ -42,14 +42,14 @@ module PassportChip
       signed_data = unwrap(encoded)
       _version, _digest_algorithms, content_info, *rest = signed_data.value
       @content_type = content_info.value[0].oid
-      raise Error.new(:malformed) if !LDS_SECURITY_OBJECT_OIDS.include?(@content_type)
+      raise Error.new(:malformed) if !content_types.include?(@content_type)
 
-      @content = content_info.value[1].value.first.value
+      @content = octets(content_info.value[1].value.first)
       certificates = rest.find { |node| node.tag_class == :CONTEXT_SPECIFIC && node.tag == 0 }
-      @document_signer_certificate = OpenSSL::X509::Certificate.new(
-        certificates.value.first.to_der,
-      )
       @signer_info = rest.last.value.first
+      @document_signer_certificate = signer_among(
+        certificates.value.map { |node| OpenSSL::X509::Certificate.new(node.to_der) },
+      )
       parse_content
     rescue OpenSSL::OpenSSLError, NoMethodError, TypeError, ArgumentError
       raise Error.new(:malformed)
@@ -85,6 +85,30 @@ module PassportChip
     end
 
     private
+
+    def content_types
+      LDS_SECURITY_OBJECT_OIDS
+    end
+
+    # The certificate the signer information names, by issuer and serial
+    # number or by key identifier, or the first one when none is named.
+    def signer_among(certificates)
+      signer_id = @signer_info.value[1]
+      named = certificates.find do |certificate|
+        if signer_id.is_a?(OpenSSL::ASN1::Sequence)
+          certificate.issuer.to_der == signer_id.value[0].to_der &&
+            certificate.serial == signer_id.value[1].value
+        else
+          certificate.subject_key_identifier == signer_id.value
+        end
+      end
+      named || certificates.first
+    end
+
+    # The contents of an octet string, which a long one may carry in parts.
+    def octets(node)
+      node.value.is_a?(Array) ? node.value.map { |part| octets(part) }.join : node.value
+    end
 
     def unwrap(encoded)
       bytes = encoded.b

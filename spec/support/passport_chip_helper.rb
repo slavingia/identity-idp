@@ -16,14 +16,17 @@ module PassportChipHelper
       line2 + digit.call(composite)
   end
 
-  def passport_certificate(subject:, key:, issuer_key: key, issuer: nil, not_after: 1.year.from_now)
+  def passport_certificate(
+    subject:, key:, issuer_key: key, issuer: nil, not_after: 1.year.from_now,
+    not_before: 1.year.ago
+  )
     certificate = OpenSSL::X509::Certificate.new
     certificate.version = 2
     certificate.serial = SecureRandom.random_number(2**64)
     certificate.subject = OpenSSL::X509::Name.parse(subject)
     certificate.issuer = issuer&.subject || certificate.subject
     certificate.public_key = key
-    certificate.not_before = 1.year.ago
+    certificate.not_before = not_before
     certificate.not_after = not_after
     certificate.sign(issuer_key, 'SHA256')
     certificate
@@ -35,6 +38,29 @@ module PassportChipHelper
   end
 
   def passport_security_object(data_groups:, signer_key:, signer_certificate:, scheme: :default)
+    content_info = passport_signed_data(
+      content: passport_security_object_content(data_groups),
+      content_type: '2.23.136.1.1.1',
+      signer_key:, signer_certificate:, scheme:,
+    )
+    OpenSSL::ASN1::ASN1Data.new([content_info], 23, :APPLICATION).to_der
+  end
+
+  # A CSCA master list (ICAO Doc 9303 part 12): certificates in a CMS
+  # SignedData, signed by a master list signer.
+  def passport_master_list(certificates:, signer_key:, signer_certificate:, included: [])
+    content = OpenSSL::ASN1::Sequence.new(
+      [
+        OpenSSL::ASN1::Integer.new(0),
+        OpenSSL::ASN1::Set.new(certificates.map { |one| OpenSSL::ASN1.decode(one.to_der) }),
+      ],
+    ).to_der
+    passport_signed_data(
+      content:, content_type: '2.23.136.1.1.2', signer_key:, signer_certificate:, included:,
+    ).to_der
+  end
+
+  def passport_security_object_content(data_groups)
     hashes = data_groups.map do |number, contents|
       OpenSSL::ASN1::Sequence.new(
         [
@@ -43,15 +69,20 @@ module PassportChipHelper
         ],
       )
     end
-    content = OpenSSL::ASN1::Sequence.new(
+    OpenSSL::ASN1::Sequence.new(
       [
         OpenSSL::ASN1::Integer.new(0),
         passport_algorithm(SHA256_OID),
         OpenSSL::ASN1::Sequence.new(hashes),
       ],
     ).to_der
+  end
+
+  def passport_signed_data(
+    content:, content_type:, signer_key:, signer_certificate:, scheme: :default, included: []
+  )
     attributes = [
-      passport_attribute('1.2.840.113549.1.9.3', OpenSSL::ASN1::ObjectId.new('2.23.136.1.1.1')),
+      passport_attribute('1.2.840.113549.1.9.3', OpenSSL::ASN1::ObjectId.new(content_type)),
       passport_attribute(
         '1.2.840.113549.1.9.4',
         OpenSSL::ASN1::OctetString.new(OpenSSL::Digest::SHA256.digest(content)),
@@ -80,25 +111,25 @@ module PassportChipHelper
         OpenSSL::ASN1::Set.new([passport_algorithm(SHA256_OID)]),
         OpenSSL::ASN1::Sequence.new(
           [
-            OpenSSL::ASN1::ObjectId.new('2.23.136.1.1.1'),
+            OpenSSL::ASN1::ObjectId.new(content_type),
             OpenSSL::ASN1::ASN1Data.new(
               [OpenSSL::ASN1::OctetString.new(content)], 0, :CONTEXT_SPECIFIC
             ),
           ],
         ),
         OpenSSL::ASN1::ASN1Data.new(
-          [OpenSSL::ASN1.decode(signer_certificate.to_der)], 0, :CONTEXT_SPECIFIC
+          (included + [signer_certificate]).map { |one| OpenSSL::ASN1.decode(one.to_der) },
+          0, :CONTEXT_SPECIFIC
         ),
         OpenSSL::ASN1::Set.new([signer_info]),
       ],
     )
-    content_info = OpenSSL::ASN1::Sequence.new(
+    OpenSSL::ASN1::Sequence.new(
       [
         OpenSSL::ASN1::ObjectId.new('1.2.840.113549.1.7.2'),
         OpenSSL::ASN1::ASN1Data.new([signed_data], 0, :CONTEXT_SPECIFIC),
       ],
     )
-    OpenSSL::ASN1::ASN1Data.new([content_info], 23, :APPLICATION).to_der
   end
 
   def passport_algorithm(oid, parameters = OpenSSL::ASN1::Null.new(nil))
