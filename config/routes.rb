@@ -499,6 +499,7 @@ Rails.application.routes.draw do
       get '/passport_chip' => 'passport_chip_app#show',
           constraints: ->(request) { request.params['document-capture-session'].present? }
       get '/passport_chip' => 'passport_chip#show'
+      delete '/passport_chip' => 'passport_chip#destroy'
       put '/passport_chip/passkey' => 'passport_chip_passkey_confirmations#update'
       delete '/passport_chip/passkey' => 'passport_chip_passkey_confirmations#destroy'
       get '/link_sent' => 'link_sent#show'
