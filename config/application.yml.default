@@ -197,6 +197,13 @@ enable_rate_limiting: true
 enable_test_routes: true
 encrypted_document_storage_s3_bucket: 'test-bucket'
 event_disavowal_expiration_hours: 240
+face_match_adapter: none
+face_match_liveness_required: true
+face_match_liveness_threshold: 90
+face_match_self_hosted_key: ''
+face_match_self_hosted_url: ''
+face_match_similarity_threshold: 99
+face_match_timeout_seconds: 10
 facial_match_preferred_on_connected_accounts: false
 feature_account_creation_passkey_auto_prompt: false
 feature_idv_force_gpo_verification_enabled: false
@@ -453,8 +460,10 @@ passport_chip_digital_id_trusted_issuers: '{}'
 passport_chip_in_app_enabled: false
 passport_chip_master_list_paths: '[]'
 passport_chip_master_list_signer_certificates: '[]'
+passport_chip_passkey_enabled: false
 passport_chip_play_store_url: ''
 passport_chip_portrait_requested: false
+passport_chip_portrait_valid_for_minutes: 15
 passport_chip_revocation_lists: '[]'
 password_max_attempts: 3
 password_pepper:
