@@ -36,6 +36,7 @@ Rails.application.routes.draw do
     end
 
     namespace :internal do
+      get '/app_attestation/challenge' => 'app_attestation#challenge'
       get '/sessions' => 'sessions#show'
       put '/sessions' => 'sessions#update'
 
@@ -52,6 +53,11 @@ Rails.application.routes.draw do
 
   # Attempts API
   get '/.well-known/ssf-configuration' => 'api/attempts/configuration#index'
+
+  # Native app association
+  get '/.well-known/apple-app-site-association' => 'native_app_association#apple',
+      format: false
+  get '/.well-known/assetlinks.json' => 'native_app_association#android', format: false
 
   # SAML secret rotation paths
   constraints(path_year: SamlEndpoint.suffixes) do
@@ -531,6 +537,10 @@ Rails.application.routes.draw do
       put '/in_person/choose_id_type' => 'in_person/choose_id_type#update'
       get '/in_person/ready_to_verify' => 'in_person/ready_to_verify#show',
           as: :in_person_ready_to_verify
+      get '/in_person/usps_locations' => 'in_person/location#show', as: :in_person_location
+      put '/in_person/location' => 'in_person/location#update', as: :in_person_location_choice
+      post '/in_person/location/search' => 'in_person/location#search',
+           as: :in_person_location_search
       post '/in_person/usps_locations' => 'in_person/usps_locations#index'
       put '/in_person/usps_locations' => 'in_person/usps_locations#update'
       get '/in_person/passport' => 'in_person/passport#show'

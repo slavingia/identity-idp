@@ -465,6 +465,15 @@ module AnalyticsEvents
     )
   end
 
+  # @param [Boolean] success Whether the request carried a valid app attestation
+  # @param [String, nil] platform Platform named by the request, "ios" or "android"
+  # @param [Boolean, nil] enrolled Whether the attested key was seen for the first time
+  # @param [Symbol, nil] error Which check refused the attestation
+  # A request carried the native app attestation header and it was checked
+  def app_attestation_verified(success:, platform: nil, enrolled: nil, error: nil, **extra)
+    track_event(:app_attestation_verified, success:, platform:, enrolled:, error:, **extra)
+  end
+
   # Temporary event:
   # Tracks when the AAL value that we are returning to the integration
   # is different from the actual asserted value
@@ -4833,6 +4842,11 @@ module AnalyticsEvents
       analytics_id:,
       **extra,
     )
+  end
+
+  # A signed-in native app was given the capture session for the document step
+  def idv_native_app_document_step_offered(**extra)
+    track_event(:idv_native_app_document_step_offered, **extra)
   end
 
   # @param [Integer] failed_capture_attempts Number of failed Acuant SDK attempts

@@ -17,8 +17,9 @@ class RecaptchaForm
 
   validate :validate_recaptcha_result
 
-  def initialize(form_class:, **form_args)
+  def initialize(form_class:, attested_app: false, **form_args)
     @form_class = form_class
+    @attested_app = attested_app
     @form_args = form_args
   end
 
@@ -31,6 +32,12 @@ class RecaptchaForm
 
   def exempt?
     raise NotImplementedError, "#{self.class} must implement #exempt?"
+  end
+
+  # Whether the request was signed by an attested copy of a configured native
+  # app, which has no reCAPTCHA script to run and offers that proof in its place.
+  def attested_app_exempt?
+    @attested_app == true && IdentityConfig.store.native_app_attestation_satisfies_recaptcha
   end
 
   private

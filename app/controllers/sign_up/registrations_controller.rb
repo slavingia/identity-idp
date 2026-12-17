@@ -73,6 +73,7 @@ module SignUp
     def recaptcha_form_args
       args = {
         analytics:,
+        attested_app: app_attested?,
         user_agent: request.user_agent,
         user_ip_address: request.remote_ip,
         ja3_fingerprint: cloud_front_header_parser.ja3_fingerprint,

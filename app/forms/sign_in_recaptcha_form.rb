@@ -12,7 +12,8 @@ class SignInRecaptchaForm < RecaptchaForm
 
   def exempt?
     IdentityConfig.store.sign_in_recaptcha_score_threshold.zero? ||
-      @existing_device
+      @existing_device ||
+      attested_app_exempt?
   end
 
   private

@@ -59,6 +59,35 @@ RSpec.describe PasswordResetRecaptchaForm do
 
     it { is_expected.to eq(false) }
 
+    context 'request signed by an attested native app' do
+      let(:form) do
+        described_class.new(
+          form_class: RecaptchaMockForm,
+          attested_app: true,
+          analytics:,
+          score:,
+        )
+      end
+      let(:satisfies_recaptcha) { true }
+
+      before do
+        allow(IdentityConfig.store).to receive(:native_app_attestation_satisfies_recaptcha)
+          .and_return(satisfies_recaptcha)
+      end
+
+      it { is_expected.to eq(true) }
+
+      it 'passes without a token' do
+        expect(form.submit(recaptcha_token: nil).success?).to eq(true)
+      end
+
+      context 'when attestation is not configured to satisfy reCAPTCHA' do
+        let(:satisfies_recaptcha) { false }
+
+        it { is_expected.to eq(false) }
+      end
+    end
+
     context 'score threshold configured at zero' do
       let(:score_threshold_config) { 0.0 }
 

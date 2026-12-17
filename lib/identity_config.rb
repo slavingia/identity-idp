@@ -424,6 +424,15 @@ module IdentityConfig
     config.add(:min_password_score, type: :integer)
     config.add(:minimum_wait_before_another_usps_letter_in_hours, type: :integer)
     config.add(:mx_timeout, type: :integer)
+    config.add(:native_app_android_apps, type: :json)
+    config.add(:native_app_association_enabled, type: :boolean)
+    config.add(:native_app_attestation_allow_development, type: :boolean)
+    config.add(:native_app_attestation_android_root_certificates, type: :json)
+    config.add(:native_app_attestation_enabled, type: :boolean)
+    config.add(:native_app_attestation_satisfies_recaptcha, type: :boolean)
+    config.add(:native_app_document_step_enabled, type: :boolean)
+    config.add(:native_app_ios_app_ids, type: :json)
+    config.add(:native_app_page_json_enabled, type: :boolean)
     config.add(:new_device_alert_delay_in_minutes, type: :integer)
     config.add(:new_device_alert_window_start_in_minutes, type: :integer, allow_nil: true)
     config.add(:nds_look_and_feel_allowed_sp_issuers, type: :json)
@@ -669,6 +678,7 @@ module IdentityConfig
     config.add(:version_headers_enabled, type: :boolean)
     config.add(:voice_otp_pause_time)
     config.add(:voice_otp_speech_rate)
+    config.add(:webauthn_native_app_origins_enabled, type: :boolean)
     config.add(:weekly_auth_funnel_report_config, type: :json)
   end.freeze
   # rubocop:enable Layout/LineLength
