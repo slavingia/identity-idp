@@ -6,8 +6,8 @@ module AppAttestation
   # hardware key that an attested copy of a configured app holds.
   class RequestVerifier
     VERSION = 'v1'
-    CHALLENGE_TTL = 5.minutes
-    CLOCK_SKEW = 5.minutes
+    CHALLENGE_TTL = 5.minutes.freeze
+    CLOCK_SKEW = 5.minutes.freeze
 
     Result = Struct.new(:status, :platform, :enrolled, :error, keyword_init: true) do
       def verified?
