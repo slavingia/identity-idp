@@ -174,7 +174,7 @@ RSpec.describe Idv::PassportChipReadsController do
     context 'when another client has already asked for this capture session' do
       before do
         get :show, params: { 'document-capture-session' => uuid }
-        session.delete(:passport_chip_claim)
+        session.delete(:passport_chip_claims)
         session.delete(:passport_chip_nonce)
       end
 
@@ -184,6 +184,17 @@ RSpec.describe Idv::PassportChipReadsController do
         expect(session[:passport_chip_nonce]).to be_nil
         expect(@analytics).to have_logged_event(:idv_passport_chip_read_refused_claimed)
       end
+    end
+
+    it 'keeps a client\'s claim on one capture session after it claims another' do
+      other = DocumentCaptureSession.create!(user:, requested_at: Time.zone.now)
+
+      get :show, params: { 'document-capture-session' => uuid }
+      get :show, params: { 'document-capture-session' => other.uuid }
+      again = get :show, params: { 'document-capture-session' => uuid }
+
+      expect(again).to have_http_status(:ok)
+      expect(session[:passport_chip_claims].keys).to contain_exactly(uuid, other.uuid)
     end
 
     it 'gives the claiming client a new nonce when it asks again' do
@@ -251,7 +262,7 @@ RSpec.describe Idv::PassportChipReadsController do
     end
 
     context 'from a client that did not claim the capture session' do
-      before { session.delete(:passport_chip_claim) }
+      before { session.delete(:passport_chip_claims) }
 
       it 'refuses the read and stores nothing' do
         expect(response).to have_http_status(:conflict)
@@ -266,6 +277,19 @@ RSpec.describe Idv::PassportChipReadsController do
       it 'says so and stores nothing' do
         expect(response).to have_http_status(:service_unavailable)
         expect(JSON.parse(response.body)).to eq('error' => 'unavailable')
+      end
+    end
+
+    context 'when nothing signed shows a copy check and the app vouches for the mapping' do
+      let(:chip_data_groups) { { 1 => passport_data_group_1 } }
+      let(:clone_checks) { [{ method: 'Chip Authentication mapping', ok: true }] }
+
+      it 'accepts the read and records the mapping as its copy check' do
+        expect(JSON.parse(response.body)).to eq('verified' => true)
+        expect(@analytics).to have_logged_event(
+          :idv_passport_chip_read_submitted,
+          hash_including(success: true, copy_check: 'chip_authentication_mapping'),
+        )
       end
     end
 
@@ -356,6 +380,23 @@ RSpec.describe Idv::PassportChipReadsController do
         expect(JSON.parse(response.body)).to eq('verified' => true)
       end
 
+      context 'and the phone could not check that kind of key itself' do
+        let(:clone_checks) do
+          [
+            { method: 'Chip Authentication', ok: true },
+            { method: 'Active Authentication', ok: false },
+          ]
+        end
+
+        it 'judges the signature itself and accepts the read' do
+          expect(JSON.parse(response.body)).to eq('verified' => true)
+          expect(@analytics).to have_logged_event(
+            :idv_passport_chip_read_submitted,
+            hash_including(copy_check: 'active_authentication+chip_authentication'),
+          )
+        end
+      end
+
       context 'and the signature answers another nonce' do
         let(:signed_nonce) { 'a-nonce-from-an-earlier-read' }
 
@@ -398,7 +439,7 @@ RSpec.describe Idv::PassportChipReadsController do
     end
 
     context 'when the app reports that a clone check failed' do
-      let(:clone_checks) { [{ method: 'Active Authentication', ok: false }] }
+      let(:clone_checks) { [{ method: 'Chip Authentication', ok: false }] }
 
       it 'refuses the read' do
         expect(JSON.parse(response.body)).to eq('verified' => false, 'error' => 'clone_check')
