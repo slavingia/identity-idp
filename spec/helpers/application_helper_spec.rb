@@ -1,6 +1,30 @@
 require 'rails_helper'
 
 RSpec.describe ApplicationHelper do
+  describe '#logo_image_tag' do
+    subject(:rendered) { helper.logo_image_tag(width: 111, height: 15) }
+
+    context 'with dark mode off' do
+      before { allow(IdentityConfig.store).to receive(:dark_mode_enabled).and_return(false) }
+
+      it 'renders the logo alone' do
+        expect(rendered).to have_css('img[alt="Login.gov"][width="111"][src*="logo"]')
+        expect(rendered).not_to have_css('picture')
+      end
+    end
+
+    context 'with dark mode on' do
+      before { allow(IdentityConfig.store).to receive(:dark_mode_enabled).and_return(true) }
+
+      it 'offers the white logo to a device that prefers dark' do
+        expect(rendered).to have_css(
+          'picture source[media="(prefers-color-scheme: dark)"][srcset*="logo-white"]',
+        )
+        expect(rendered).to have_css('picture img[alt="Login.gov"][width="111"]')
+      end
+    end
+  end
+
   describe '#title' do
     let(:assigned_title) { nil }
     subject(:title) { helper.title }

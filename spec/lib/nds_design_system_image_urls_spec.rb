@@ -24,6 +24,12 @@ RSpec.describe NdsDesignSystemImageUrls do
       expect(output).to include('url(../../img/hero.jpg)')
     end
 
+    it 'points the generated dark mode bundle icon URLs at the design system icons too' do
+      output = compiler.compile(asset('nds_dark_mode.css'), css.dup)
+
+      expect(output).to include('url("/nds-icons/library/chevron-down.svg")')
+    end
+
     it 'leaves other stylesheets unchanged' do
       expect(compiler.compile(asset('application.css'), css.dup)).to eq(css)
     end
