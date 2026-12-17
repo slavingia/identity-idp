@@ -4903,6 +4903,21 @@ module AnalyticsEvents
     track_event(:idv_passport_chip_offered, placement:, platform:, flow_path:, **extra)
   end
 
+  # @param [Boolean] success Whether the passkey was added to the account
+  # @param [Boolean] declined Whether the person declined it in the browser
+  # The person answered, in the signed-in browser, whether to add the passkey their phone made
+  def idv_passport_chip_passkey_confirmed(success:, declined: false, **extra)
+    track_event(:idv_passport_chip_passkey_confirmed, success:, declined:, **extra)
+  end
+
+  # @param [Boolean] success Whether the passkey verified and is waiting to be confirmed
+  # @param [Symbol, nil] error Why it was refused
+  # @param [Boolean] attested Whether the request carried a verified app attestation
+  # A native app sent a passkey it made, to be confirmed in the browser
+  def idv_passport_chip_passkey_submitted(success:, error: nil, attested: false, **extra)
+    track_event(:idv_passport_chip_passkey_submitted, success:, error:, attested:, **extra)
+  end
+
   # A native app asked to use a capture session that another client had already claimed
   def idv_passport_chip_read_refused_claimed(**extra)
     track_event(:idv_passport_chip_read_refused_claimed, **extra)
@@ -4951,6 +4966,67 @@ module AnalyticsEvents
       signature_scheme:,
       trust_bundle_age_days:,
       app_version:,
+      **extra,
+    )
+  end
+
+  # @param [String, nil] capture The kind of capture the comparison service asks the app to run
+  # A native app asked to compare a selfie with the photo from a passport chip
+  def idv_passport_chip_selfie_requested(capture: nil, **extra)
+    track_event(:idv_passport_chip_selfie_requested, capture:, **extra)
+  end
+
+  # @param [Boolean] success Whether the faces matched and the capture was accepted as live
+  # @param [Symbol, nil] error Why it was refused
+  # @param [Boolean] attested Whether the request carried a verified app attestation
+  # @param [Boolean] liveness_required Whether a judgment that the capture is live is required
+  # @param [Boolean, nil] match Whether the comparison service found the faces to match
+  # @param [Boolean, nil] live Whether the service judged the capture live, nil when it does not
+  # @param [Float, nil] score The service's similarity score
+  # @param [Float, nil] threshold The threshold the score was held to
+  # @param [String, nil] vendor The comparison service
+  # @param [String, nil] model The model the service used
+  # @param [String, nil] version The version of that model
+  # @param [Boolean, nil] usable False when the capture was too poor to compare
+  # @param [Float, nil] liveness_score The service's confidence that the capture was live
+  # @param [String, nil] liveness_provider What the app says prompted the live capture
+  # @param [Hash, nil] liveness_transcript What the app says it asked for and saw, never decisive
+  # A native app sent a selfie to compare with the photo from a passport chip
+  def idv_passport_chip_selfie_submitted(
+    success:,
+    error: nil,
+    attested: false,
+    liveness_required: true,
+    match: nil,
+    live: nil,
+    score: nil,
+    threshold: nil,
+    vendor: nil,
+    model: nil,
+    version: nil,
+    usable: nil,
+    liveness_score: nil,
+    liveness_provider: nil,
+    liveness_transcript: nil,
+    **extra
+  )
+    track_event(
+      :idv_passport_chip_selfie_submitted,
+      success:,
+      error:,
+      attested:,
+      liveness_required:,
+      match:,
+      live:,
+      score:,
+      threshold:,
+      vendor:,
+      model:,
+      version:,
+      usable:,
+      liveness_score:,
+      liveness_provider:,
+      liveness_transcript:,
       **extra,
     )
   end

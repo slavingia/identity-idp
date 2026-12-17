@@ -12,6 +12,7 @@ RSpec.feature 'passport chip hand-off step' do
 
   before do
     stub_passport_chip_offer(top_suggestion:, recovery:, platforms:)
+    allow(IdentityConfig.store).to receive(:passport_chip_passkey_enabled).and_return(true)
     stub_request(:get, IdentityConfig.store.dos_passport_composite_healthcheck_endpoint)
       .to_return_json({ status: 200, body: { status: 'UP' } })
 
@@ -73,13 +74,19 @@ RSpec.feature 'passport chip hand-off step' do
     it 'withdraws the link for good on leaving, and gives a new one when chosen again' do
       click_on suggestion_button
       withdrawn = DocumentCaptureSession.last
+      PassportChip::StoredPortrait.keep(
+        withdrawn.uuid, PassportChip::Portrait.new(image: 'photo', format: :jpeg)
+      )
       expect(app_endpoint_status(withdrawn.uuid)).to eq(200)
 
       visit idv_passport_chip_path
       click_on t('doc_auth.passport_chip.other_ways')
 
+      expect(PassportChip::StoredPortrait.image_for(withdrawn.uuid)).to be_nil
       expect(withdrawn.reload.cancelled_at).to be_present
       expect(app_endpoint_status(withdrawn.uuid)).to eq(410)
+      expect(app_endpoint_status(withdrawn.uuid, 'selfie')).to eq(410)
+      expect(app_endpoint_status(withdrawn.uuid, 'passkey')).to eq(410)
 
       visit idv_choose_id_type_path
       click_on suggestion_button
@@ -93,6 +100,8 @@ RSpec.feature 'passport chip hand-off step' do
       expect(page.html).not_to include(withdrawn.uuid)
       expect(withdrawn.reload.cancelled_at).to be_present
       expect(app_endpoint_status(withdrawn.uuid)).to eq(410)
+      expect(app_endpoint_status(withdrawn.uuid, 'selfie')).to eq(410)
+      expect(app_endpoint_status(withdrawn.uuid, 'passkey')).to eq(410)
       expect(app_endpoint_status(fresh.uuid)).to eq(200)
     end
   end
@@ -196,8 +205,9 @@ RSpec.feature 'passport chip hand-off step' do
     end
   end
 
-  def app_endpoint_status(uuid)
-    page.driver.get('/api/verify/passport_chip', 'document-capture-session' => uuid)
+  def app_endpoint_status(uuid, step = nil)
+    path = ['/api/verify/passport_chip', step].compact.join('/')
+    page.driver.get(path, 'document-capture-session' => uuid)
     page.driver.status_code
   end
 end
