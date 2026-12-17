@@ -201,7 +201,8 @@ RSpec.describe 'native app contract' do
           params: { 'document-capture-session' => document_capture_session.uuid },
           headers: app_headers
 
-      expect(response.parsed_body.keys).to contain_exactly('nonce', 'expires_in')
+      expect(response.parsed_body.keys).to contain_exactly('nonce', 'expires_in', 'app')
+      expect(response.parsed_body['app']).to eq('available' => true)
 
       get '/api/verify/passport_chip', params: { 'document-capture-session' => 'unknown' }
 
@@ -209,6 +210,9 @@ RSpec.describe 'native app contract' do
     end
 
     it 'refuses a read that carries no app attestation, without a CSRF token' do
+      get '/api/verify/passport_chip',
+          params: { 'document-capture-session' => document_capture_session.uuid },
+          headers: app_headers
       post '/api/verify/passport_chip',
            params: { document_capture_session_uuid: document_capture_session.uuid },
            as: :json

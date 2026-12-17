@@ -35,23 +35,31 @@ module PassportChip
       '1.2.840.10045.4.3.4' => 'SHA512',
     }.freeze
     DIGEST_SELECTED_BY_SIGNER = ['1.2.840.113549.1.1.1', '1.2.840.10045.2.1'].freeze
+    MAX_BYTES = 32 * 1024
+    MAX_CERTIFICATES = 8
 
-    attr_reader :document_signer_certificate
+    attr_reader :document_signer_certificate, :signature_scheme
 
     def initialize(encoded)
-      signed_data = unwrap(encoded)
+      raise Error.new(:malformed) if encoded.to_s.bytesize > max_bytes
+
+      signed_data = unwrap(encoded.to_s)
       _version, _digest_algorithms, content_info, *rest = signed_data.value
       @content_type = content_info.value[0].oid
       raise Error.new(:malformed) if !content_types.include?(@content_type)
 
       @content = octets(content_info.value[1].value.first)
       certificates = rest.find { |node| node.tag_class == :CONTEXT_SPECIFIC && node.tag == 0 }
-      @signer_info = rest.last.value.first
+      signer_infos = rest.last.value
+      raise Error.new(:malformed) if signer_infos.size != 1
+      raise Error.new(:malformed) if certificates.value.size > max_certificates
+      @signer_info = signer_infos.first
       @document_signer_certificate = signer_among(
         certificates.value.map { |node| OpenSSL::X509::Certificate.new(node.to_der) },
       )
+      raise Error.new(:malformed) if @document_signer_certificate.nil?
       parse_content
-    rescue OpenSSL::OpenSSLError, NoMethodError, TypeError, ArgumentError
+    rescue OpenSSL::OpenSSLError, NoMethodError, TypeError, ArgumentError, SystemStackError
       raise Error.new(:malformed)
     end
 
@@ -76,7 +84,7 @@ module PassportChip
 
       valid = verify_with(key, signature_algorithm, digest, signature.value, signed)
       raise Error.new(:signature) if !valid
-    rescue OpenSSL::OpenSSLError, NoMethodError, TypeError
+    rescue OpenSSL::OpenSSLError, NoMethodError, TypeError, ArgumentError
       raise Error.new(:signature)
     end
 
@@ -90,11 +98,19 @@ module PassportChip
       LDS_SECURITY_OBJECT_OIDS
     end
 
+    def max_bytes
+      MAX_BYTES
+    end
+
+    def max_certificates
+      MAX_CERTIFICATES
+    end
+
     # The certificate the signer information names, by issuer and serial
-    # number or by key identifier, or the first one when none is named.
+    # number or by key identifier.
     def signer_among(certificates)
       signer_id = @signer_info.value[1]
-      named = certificates.find do |certificate|
+      certificates.find do |certificate|
         if signer_id.is_a?(OpenSSL::ASN1::Sequence)
           certificate.issuer.to_der == signer_id.value[0].to_der &&
             certificate.serial == signer_id.value[1].value
@@ -102,7 +118,6 @@ module PassportChip
           certificate.subject_key_identifier == signer_id.value
         end
       end
-      named || certificates.first
     end
 
     # The contents of an octet string, which a long one may carry in parts.
@@ -128,6 +143,7 @@ module PassportChip
       @data_group_hashes = hashes.value.to_h do |entry|
         [entry.value[0].value.to_i, entry.value[1].value]
       end
+      raise Error.new(:malformed) if @data_group_hashes.size != hashes.value.size
     end
 
     def verify_signed_attributes(signed_attributes, digest)
@@ -148,12 +164,15 @@ module PassportChip
 
     def verify_with(key, signature_algorithm, digest, signature, signed)
       oid = signature_algorithm.value.first.oid
+      family = key.is_a?(OpenSSL::PKey::EC) ? 'ecdsa' : 'rsa'
       if oid == RSA_PSS_OID
         verify_pss(key, signature_algorithm.value[1], signature, signed)
       elsif DIGEST_SELECTED_BY_SIGNER.include?(oid)
+        @signature_scheme = "#{family}_#{digest.downcase}"
         key.verify(digest, signature, signed)
       else
         signature_digest = SIGNATURE_DIGESTS.fetch(oid) { raise Error.new(:unsupported) }
+        @signature_scheme = "#{family}_#{signature_digest.downcase}"
         key.verify(signature_digest, signature, signed)
       end
     end
@@ -171,6 +190,7 @@ module PassportChip
         end
       end
 
+      @signature_scheme = "rsa_pss_#{hash.downcase}"
       key.verify_pss(hash, signature, signed, salt_length:, mgf1_hash:)
     rescue KeyError
       raise Error.new(:unsupported)

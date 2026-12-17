@@ -8,17 +8,21 @@ module Idv
   # no signed-in cookie for a forged request to ride on, and a forged request
   # cannot carry the attestation header.
   class PassportChipReadsController < ApplicationController
-    include RenderConditionConcern
-
     PORTRAIT_DATA_GROUP = '2'
     NONCE_SESSION_KEY = :passport_chip_nonce
+    CLAIM_SESSION_KEY = :passport_chip_claim
+    VERSION_HEADER = 'X-Login-App-Version'
+    VERSION_FORMAT = /\A\d{1,5}(\.\d{1,5}){0,3}\z/
+    ACCESS_METHODS = %w[PACE BAC].freeze
     VENDOR = 'PassportChip'
 
     prepend_before_action :skip_session_expiration
     skip_before_action :verify_authenticity_token, only: :create
 
-    check_or_render_not_found -> { FeatureManagement.passport_chip_in_app_enabled? }
+    before_action :confirm_available
+    before_action :confirm_app_version
     before_action :confirm_document_capture_session
+    before_action :confirm_claim
 
     respond_to :json
 
@@ -34,6 +38,7 @@ module Idv
       render json: {
         nonce:,
         expires_in: AppAttestation::RequestVerifier::CHALLENGE_TTL.to_i,
+        app: { available: true, minimum_version: minimum_app_version }.compact,
         portrait: IdentityConfig.store.passport_chip_portrait_requested.presence,
         account: account_hint,
       }.compact
@@ -50,8 +55,13 @@ module Idv
         success: failure.nil?,
         error: failure,
         attested: app_attested?,
-        access: params.dig(:device, :access).to_s.presence,
+        access: ACCESS_METHODS.find { |method| method == params.dig(:device, :access).to_s },
         submit_attempts: rate_limiter.attempts,
+        copy_check: result&.copy_checks&.then { |checks| checks.join('+').presence || 'none' },
+        revocation_checked: result&.revocation_checked,
+        signature_scheme: result&.signature_scheme,
+        trust_bundle_age_days: PassportChip::TrustStore.bundle_age_days,
+        app_version:,
       )
 
       if failure
@@ -69,6 +79,68 @@ module Idv
     end
 
     private
+
+    # The switch the app can act on: with the feature off the endpoints say so
+    # instead of looking like a wrong address.
+    def confirm_available
+      return if FeatureManagement.passport_chip_in_app_enabled?
+      render json: { error: 'unavailable' }, status: :service_unavailable
+    end
+
+    def confirm_app_version
+      minimum = minimum_app_version
+      return if minimum.nil?
+      return if app_version && Gem::Version.new(app_version) >= Gem::Version.new(minimum)
+      render json: {
+        error: 'upgrade_required',
+        minimum_version: minimum,
+        store_url: IdentityConfig.store.passport_chip_app_store_url.presence,
+      }.compact, status: :upgrade_required
+    end
+
+    def minimum_app_version
+      IdentityConfig.store.passport_chip_minimum_app_version.presence
+    end
+
+    def app_version
+      value = request.headers[VERSION_HEADER].to_s
+      value if value.match?(VERSION_FORMAT)
+    end
+
+    # The first client to ask for a nonce for a capture session claims it, so
+    # a link that was forwarded or opened a second time cannot be used by
+    # another client. The claim is kept beside the rate limits and named in
+    # the claiming client's session.
+    def confirm_claim
+      uuid = document_capture_session.uuid
+      held = session[CLAIM_SESSION_KEY]
+      token = held['value'] if held.is_a?(Hash) && held['uuid'] == uuid
+      if token.nil? && request.get?
+        token = SecureRandom.hex(16)
+        if claim(uuid, token)
+          session[CLAIM_SESSION_KEY] = { 'uuid' => uuid, 'value' => token }
+          return
+        end
+      end
+      return if token && ActiveSupport::SecurityUtils.secure_compare(claimed_by(uuid).to_s, token)
+      analytics.idv_passport_chip_read_refused_claimed
+      render json: { error: 'claimed' }, status: :conflict
+    end
+
+    def claim(uuid, token)
+      seconds = IdentityConfig.store.doc_capture_request_valid_for_minutes.minutes.to_i
+      REDIS_THROTTLE_POOL.with do |client|
+        client.set(claim_key(uuid), token, nx: true, ex: seconds)
+      end
+    end
+
+    def claimed_by(uuid)
+      REDIS_THROTTLE_POOL.with { |client| client.get(claim_key(uuid)) }
+    end
+
+    def claim_key(uuid)
+      "passport_chip_claim:#{uuid}"
+    end
 
     def confirm_document_capture_session
       if document_capture_session.nil? || document_capture_session.expired?
@@ -97,7 +169,7 @@ module Idv
     def request_failure
       return :attestation if !app_attested?
       return :nonce if !nonce_matches?
-      return :clone_check if !clone_checks_passed?
+      return :clone_check if reported_checks.any? { |check| check[:ok] != true }
       return :portrait_missing if portrait_missing?
       nil
     end
@@ -120,39 +192,52 @@ module Idv
         ActiveSupport::SecurityUtils.secure_compare(issued['value'].to_s, params[:nonce].to_s)
     end
 
-    # Whether the chip is a copy is settled between the phone and the chip and
-    # cannot be repeated here, so it is accepted from the attested app.
-    def clone_checks_passed?
-      checks = Array(params.dig(:device, :clone_checks))
-      checks.present? && checks.all? { |check| check[:ok] == true }
+    def reported_checks
+      Array(params.dig(:device, :clone_checks))
     end
 
     def data_groups
       @data_groups ||= params[:data_groups]&.to_unsafe_h.to_h do |number, contents|
-        [number.to_i, Base64.decode64(contents.to_s)]
+        [number.to_s.match?(/\A\d{1,2}\z/) ? number.to_i : 0, Base64.decode64(contents.to_s)]
       end
     end
 
     # A read that passed passive authentication is still refused when the chip
-    # has an Active Authentication key and did not sign the challenge derived
-    # from this request's nonce. This is the one copy check the server can
-    # repeat itself.
+    # cannot be told from a copy. Which checks the chip has comes from the
+    # signed security object, never from the app's description of it.
     def verified_read
       result = PassportChip::Verifier.new(
         sod: Base64.decode64(params[:sod].to_s),
-        data_groups:,
+        data_groups: data_groups.to_h,
       ).call
-      return result if !result.success? || active_authentication_passed?
-      PassportChip::Verifier::Result.new(success: false, error: :active_authentication)
+      error = result.success? ? copy_check_failure(result.copy_checks) : nil
+      return result if error.nil?
+      PassportChip::Verifier::Result.new(
+        success: false, error:, copy_checks: result.copy_checks,
+        revocation_checked: result.revocation_checked, signature_scheme: result.signature_scheme
+      )
+    end
+
+    # Active Authentication is the one copy check the server repeats itself.
+    # Chip Authentication happens between the phone and the chip, so the
+    # attested app's report is taken for it. A chip with neither is refused
+    # unless configuration accepts it.
+    def copy_check_failure(offered)
+      if offered.include?(:active_authentication) && !active_authentication_passed?
+        :active_authentication
+      elsif offered.include?(:chip_authentication) && reported_checks.empty?
+        :clone_check
+      elsif offered.empty? && !IdentityConfig.store.passport_chip_without_copy_check_accepted
+        :copy_check_unavailable
+      end
     end
 
     def active_authentication_passed?
-      check = PassportChip::ActiveAuthentication.new(
+      PassportChip::ActiveAuthentication.new(
         data_groups:,
         nonce: params[:nonce].to_s,
         signature: Base64.decode64(params.dig(:active_authentication, :signature).to_s),
-      )
-      !check.required? || check.valid?
+      ).valid?
     end
 
     # A hint of whose account the read is for, so that a person sent a link by

@@ -23,7 +23,9 @@ RSpec.describe Idv::PassportChipReadsController do
       issuer: country_certificate,
     )
   end
-  let(:chip_data_groups) { { 1 => passport_data_group_1, 14 => 'security infos'.b } }
+  let(:chip_data_groups) do
+    { 1 => passport_data_group_1, 14 => passport_data_group_14_with_chip_authentication }
+  end
   let(:sod) do
     passport_security_object(data_groups: chip_data_groups, signer_key:, signer_certificate:)
   end
@@ -113,13 +115,83 @@ RSpec.describe Idv::PassportChipReadsController do
         allow(IdentityConfig.store).to receive(:native_app_attestation_enabled).and_return(false)
       end
 
-      it { is_expected.to have_http_status(:not_found) }
+      it { is_expected.to have_http_status(:service_unavailable) }
     end
 
     context 'when disabled' do
       let(:enabled) { false }
 
-      it { is_expected.to have_http_status(:not_found) }
+      it 'says so in a way the app can act on' do
+        expect(response).to have_http_status(:service_unavailable)
+        expect(JSON.parse(response.body)).to eq('error' => 'unavailable')
+      end
+    end
+
+    it 'says the app may be used and names no minimum version when none is set' do
+      expect(JSON.parse(response.body)['app']).to eq('available' => true)
+    end
+
+    context 'with a minimum app version' do
+      before do
+        allow(IdentityConfig.store).to receive(:passport_chip_minimum_app_version)
+          .and_return('1.4.0')
+        allow(IdentityConfig.store).to receive(:passport_chip_app_store_url)
+          .and_return('https://apps.example.com/login')
+      end
+
+      it 'refuses an app that does not say its version' do
+        expect(response).to have_http_status(:upgrade_required)
+        expect(JSON.parse(response.body)).to eq(
+          'error' => 'upgrade_required',
+          'minimum_version' => '1.4.0',
+          'store_url' => 'https://apps.example.com/login',
+        )
+        expect(session[:passport_chip_nonce]).to be_nil
+      end
+
+      it 'refuses an older app' do
+        request.headers['X-Login-App-Version'] = '1.3.9'
+
+        expect(response).to have_http_status(:upgrade_required)
+      end
+
+      it 'refuses a version it cannot read' do
+        request.headers['X-Login-App-Version'] = '9.9.9; drop'
+
+        expect(response).to have_http_status(:upgrade_required)
+      end
+
+      it 'accepts the minimum version and newer, comparing numbers and not text' do
+        request.headers['X-Login-App-Version'] = '1.10.0'
+
+        expect(response).to have_http_status(:ok)
+        expect(JSON.parse(response.body)['app']).to eq(
+          'available' => true, 'minimum_version' => '1.4.0',
+        )
+      end
+    end
+
+    context 'when another client has already asked for this capture session' do
+      before do
+        get :show, params: { 'document-capture-session' => uuid }
+        session.delete(:passport_chip_claim)
+        session.delete(:passport_chip_nonce)
+      end
+
+      it 'refuses the second client and issues it no nonce' do
+        expect(response).to have_http_status(:conflict)
+        expect(JSON.parse(response.body)).to eq('error' => 'claimed')
+        expect(session[:passport_chip_nonce]).to be_nil
+        expect(@analytics).to have_logged_event(:idv_passport_chip_read_refused_claimed)
+      end
+    end
+
+    it 'gives the claiming client a new nonce when it asks again' do
+      first = JSON.parse(get(:show, params: { 'document-capture-session' => uuid }).body)
+      second = JSON.parse(get(:show, params: { 'document-capture-session' => uuid }).body)
+
+      expect(second['nonce']).to be_present
+      expect(second['nonce']).not_to eq(first['nonce'])
     end
   end
 
@@ -127,6 +199,7 @@ RSpec.describe Idv::PassportChipReadsController do
     subject(:response) { post :create, params:, as: :json }
 
     before do
+      get :show, params: { 'document-capture-session' => uuid }
       session[:passport_chip_nonce] = { 'value' => 'issued-nonce', 'uuid' => uuid }
     end
 
@@ -146,8 +219,111 @@ RSpec.describe Idv::PassportChipReadsController do
       expect(session[:passport_chip_nonce]).to be_nil
       expect(@analytics).to have_logged_event(
         :idv_passport_chip_read_submitted,
-        hash_including(success: true, attested: true, access: 'PACE'),
+        hash_including(
+          success: true, attested: true, access: 'PACE', copy_check: 'chip_authentication',
+          revocation_checked: false, signature_scheme: 'ecdsa_sha256'
+        ),
       )
+    end
+
+    it 'refuses a second use of the same nonce' do
+      post :create, params:, as: :json
+
+      second = post :create, params:, as: :json
+
+      expect(JSON.parse(second.body)).to eq('verified' => false, 'error' => 'nonce')
+    end
+
+    it 'refuses a nonce that was issued for another capture session' do
+      session[:passport_chip_nonce] = { 'value' => 'issued-nonce', 'uuid' => SecureRandom.uuid }
+
+      expect(JSON.parse(response.body)).to eq('verified' => false, 'error' => 'nonce')
+    end
+
+    it 'records only an allowlisted word for how the chip was opened' do
+      params[:device][:access] = 'PACE for ANNA ERIKSSON'
+
+      response
+
+      expect(@analytics).to have_logged_event(
+        :idv_passport_chip_read_submitted, hash_including(access: nil)
+      )
+    end
+
+    context 'from a client that did not claim the capture session' do
+      before { session.delete(:passport_chip_claim) }
+
+      it 'refuses the read and stores nothing' do
+        expect(response).to have_http_status(:conflict)
+        expect(JSON.parse(response.body)).to eq('error' => 'claimed')
+        expect(document_capture_session.reload.load_result).to be_nil
+      end
+    end
+
+    context 'when disabled' do
+      let(:enabled) { false }
+
+      it 'says so and stores nothing' do
+        expect(response).to have_http_status(:service_unavailable)
+        expect(JSON.parse(response.body)).to eq('error' => 'unavailable')
+      end
+    end
+
+    context 'when the signed security object shows no check against a copied chip' do
+      let(:chip_data_groups) { { 1 => passport_data_group_1 } }
+      let(:clone_checks) { [] }
+
+      it 'refuses the read by default and says which case it was' do
+        expect(JSON.parse(response.body)).to eq(
+          'verified' => false, 'error' => 'copy_check_unavailable',
+        )
+        expect(document_capture_session.reload.load_result.success?).to eq(false)
+        expect(@analytics).to have_logged_event(
+          :idv_passport_chip_read_submitted,
+          hash_including(success: false, error: :copy_check_unavailable, copy_check: 'none'),
+        )
+      end
+
+      context 'when configuration accepts such a chip' do
+        before do
+          allow(IdentityConfig.store).to receive(:passport_chip_without_copy_check_accepted)
+            .and_return(true)
+        end
+
+        it 'accepts the read and records that no copy check was possible' do
+          expect(JSON.parse(response.body)).to eq('verified' => true)
+          expect(@analytics).to have_logged_event(
+            :idv_passport_chip_read_submitted,
+            hash_including(success: true, copy_check: 'none'),
+          )
+        end
+
+        context 'and the app says the chip passed a check the chip does not have' do
+          let(:clone_checks) { [{ method: 'Chip Authentication', ok: false }] }
+
+          it 'refuses the read' do
+            expect(JSON.parse(response.body)).to eq(
+              'verified' => false, 'error' => 'clone_check',
+            )
+          end
+        end
+      end
+    end
+
+    context 'when the chip has a signed Active Authentication key and the read leaves it out' do
+      let(:chip_key) { OpenSSL::PKey::EC.generate('prime256v1') }
+      let(:signed_data_groups) { chip_data_groups.merge(15 => passport_data_group_15(chip_key)) }
+      let(:sod) do
+        passport_security_object(
+          data_groups: signed_data_groups, signer_key:, signer_certificate:,
+        )
+      end
+
+      it 'refuses the read' do
+        expect(JSON.parse(response.body)).to eq(
+          'verified' => false, 'error' => 'data_group_missing',
+        )
+      end
     end
 
     context 'when the server asks for the chip photo' do
