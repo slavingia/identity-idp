@@ -257,7 +257,7 @@ RSpec.describe Idv::PassportChipReadsController do
       response
 
       expect(@analytics).to have_logged_event(
-        :idv_passport_chip_read_submitted, hash_including(access: nil)
+        :idv_passport_chip_read_submitted, hash_not_including(:access)
       )
     end
 
