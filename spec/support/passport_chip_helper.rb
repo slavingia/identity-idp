@@ -159,6 +159,10 @@ module PassportChipHelper
         passport_algorithm('1.2.840.113549.1.1.10', parameters),
         key.sign_pss('SHA256', data, salt_length: 32, mgf1_hash: 'SHA256'),
       ]
+    elsif scheme.is_a?(Array)
+      oid, digest = scheme
+      [passport_algorithm(oid, key.is_a?(OpenSSL::PKey::EC) ? nil : OpenSSL::ASN1::Null.new(nil)),
+       key.sign(digest, data)]
     elsif key.is_a?(OpenSSL::PKey::EC)
       [passport_algorithm('1.2.840.10045.4.3.2', nil), key.sign('SHA256', data)]
     else
@@ -205,6 +209,36 @@ module PassportChipHelper
       ],
     ).to_der
     "\x6E".b + passport_der_length(infos.bytesize) + infos
+  end
+
+  def passport_data_group_14_with_chip_authentication
+    infos = OpenSSL::ASN1::Set.new(
+      [
+        OpenSSL::ASN1::Sequence.new(
+          [
+            OpenSSL::ASN1::ObjectId.new('0.4.0.127.0.7.2.2.3.2.1'),
+            OpenSSL::ASN1::Integer.new(1),
+          ],
+        ),
+      ],
+    ).to_der
+    "\x6E".b + passport_der_length(infos.bytesize) + infos
+  end
+
+  def passport_revocation_list(issuer:, issuer_key:, serials: [], next_update: 1.day.from_now)
+    list = OpenSSL::X509::CRL.new
+    list.version = 1
+    list.issuer = issuer.subject
+    list.last_update = 2.days.ago
+    list.next_update = next_update
+    serials.each do |serial|
+      revoked = OpenSSL::X509::Revoked.new
+      revoked.serial = serial
+      revoked.time = 2.days.ago
+      list.add_revoked(revoked)
+    end
+    list.sign(issuer_key, 'SHA256')
+    list.to_pem
   end
 
   def passport_der_length(length)

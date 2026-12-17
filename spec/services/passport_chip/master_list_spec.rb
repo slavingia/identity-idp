@@ -128,7 +128,7 @@ RSpec.describe PassportChip::MasterList do
       )
       trust_store = PassportChip::TrustStore.new(certificates: store.certificates.map(&:to_pem))
 
-      expect(trust_store.verify(document_signer, time: now).subject.to_s)
+      expect(trust_store.verify(document_signer, time: now).issuer.subject.to_s)
         .to eq('/C=AT/CN=Atlantis CSCA 2')
     end
 
@@ -186,8 +186,30 @@ RSpec.describe PassportChip::MasterList do
         )
 
         expect(PassportChip::TrustStore.bundled.size).to eq(4)
-        expect(PassportChip::TrustStore.configured.verify(document_signer, time: now).subject.to_s)
-          .to eq('/C=UT/CN=Utopia CSCA')
+        verification = PassportChip::TrustStore.configured.verify(document_signer, time: now)
+        expect(verification.issuer.subject.to_s).to eq('/C=UT/CN=Utopia CSCA')
+      end
+    end
+
+    it 'stops using a file that is older than the configured age' do
+      Tempfile.create('csca-bundle') do |file|
+        file.write(store.to_pem)
+        file.flush
+        File.utime(40.days.ago.to_time, 40.days.ago.to_time, file.path)
+        allow(IdentityConfig.store).to receive_messages(
+          passport_chip_csca_bundle_path: file.path,
+          passport_chip_csca_bundle_max_age_days: 0,
+        )
+
+        expect(PassportChip::TrustStore.bundle_age_days).to eq(40)
+        expect(PassportChip::TrustStore.bundle_stale?).to eq(false)
+        expect(PassportChip::TrustStore.bundled.size).to eq(4)
+
+        allow(IdentityConfig.store).to receive(:passport_chip_csca_bundle_max_age_days)
+          .and_return(30)
+
+        expect(PassportChip::TrustStore.bundle_stale?).to eq(true)
+        expect(PassportChip::TrustStore.bundled).to eq([])
       end
     end
   end

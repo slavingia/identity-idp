@@ -453,14 +453,17 @@ participate_in_dap: false
 passkey_auth_ab_test_percentage: 0
 passport_chip_account_hint_enabled: false
 passport_chip_app_store_url: ''
+passport_chip_csca_bundle_max_age_days: 0
 passport_chip_csca_bundle_path: ''
 passport_chip_csca_certificates: '[]'
 passport_chip_digital_id_elements: '{"apple_identity_document":{"org.iso.18013.5.1.mDL":{"family_name":"org.iso.18013.5.1/family_name","given_name":"org.iso.18013.5.1/given_name","birth_date":"org.iso.18013.5.1/birth_date","document_number":"org.iso.18013.5.1/document_number","issuing_country":"org.iso.18013.5.1/issuing_country"},"org.iso.23220.photoid.1":{"family_name":"org.iso.23220.1/family_name_unicode","given_name":"org.iso.23220.1/given_name_unicode","birth_date":"org.iso.23220.1/birth_date","document_number":"org.iso.23220.1/document_number","issuing_country":"org.iso.23220.1/issuing_country"}},"openid4vp_dc_api":{"org.iso.18013.5.1.mDL":{"family_name":"org.iso.18013.5.1/family_name","given_name":"org.iso.18013.5.1/given_name","birth_date":"org.iso.18013.5.1/birth_date","document_number":"org.iso.18013.5.1/document_number","issuing_country":"org.iso.18013.5.1/issuing_country"},"org.iso.23220.photoid.1":{"family_name":"org.iso.23220.1/family_name_unicode","given_name":"org.iso.23220.1/given_name_unicode","birth_date":"org.iso.23220.1/birth_date","document_number":"org.iso.23220.1/document_number","issuing_country":"org.iso.23220.1/issuing_country"},"com.google.wallet.idcard.1":{"family_name":"org.iso.18013.5.1/family_name","given_name":"org.iso.18013.5.1/given_name","birth_date":"org.iso.18013.5.1/birth_date"}}}'
 passport_chip_digital_id_enabled: false
 passport_chip_digital_id_trusted_issuers: '{}'
+passport_chip_expired_signer_accepted: false
 passport_chip_in_app_enabled: false
 passport_chip_master_list_paths: '[]'
 passport_chip_master_list_signer_certificates: '[]'
+passport_chip_minimum_app_version: ''
 passport_chip_offer_platforms: '["iphone"]'
 passport_chip_passkey_enabled: false
 passport_chip_play_store_url: ''
@@ -468,7 +471,9 @@ passport_chip_portrait_requested: false
 passport_chip_portrait_valid_for_minutes: 15
 passport_chip_recovery_percent: 0
 passport_chip_revocation_lists: '[]'
+passport_chip_revocation_required: false
 passport_chip_top_suggestion_percent: 0
+passport_chip_without_copy_check_accepted: false
 password_max_attempts: 3
 password_pepper:
 password_reset_recaptcha_score_threshold: 0.0

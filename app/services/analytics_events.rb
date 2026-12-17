@@ -4923,11 +4923,23 @@ module AnalyticsEvents
     track_event(:idv_passport_chip_read_requested, **extra)
   end
 
+  # A native app asked to use a capture session that another client had already claimed
+  def idv_passport_chip_read_refused_claimed(**extra)
+    track_event(:idv_passport_chip_read_refused_claimed, **extra)
+  end
+
   # @param [Boolean] success Whether the read passed every check
   # @param [Symbol, nil] error Which check refused the read
   # @param [Boolean] attested Whether the request carried a verified app attestation
   # @param [String, nil] access How the app opened the chip, "PACE" or "BAC"
   # @param [Integer] submit_attempts Document authentication attempts so far
+  # @param [String, nil] copy_check Which checks against a copied chip the signed security object
+  #   shows the chip has: active_authentication, chip_authentication, both joined by "+", or none
+  # @param [Boolean, nil] revocation_checked Whether a current revocation list from the issuing
+  #   country was consulted
+  # @param [String, nil] signature_scheme How the document signer signed, such as rsa_pss_sha256
+  # @param [Integer, nil] trust_bundle_age_days Days since the country certificates were rebuilt
+  # @param [String, nil] app_version The version the app reported
   # A native app submitted a passport chip read
   def idv_passport_chip_read_submitted(
     success:,
@@ -4935,6 +4947,11 @@ module AnalyticsEvents
     submit_attempts:,
     error: nil,
     access: nil,
+    copy_check: nil,
+    revocation_checked: nil,
+    signature_scheme: nil,
+    trust_bundle_age_days: nil,
+    app_version: nil,
     **extra
   )
     track_event(
@@ -4944,6 +4961,11 @@ module AnalyticsEvents
       attested:,
       access:,
       submit_attempts:,
+      copy_check:,
+      revocation_checked:,
+      signature_scheme:,
+      trust_bundle_age_days:,
+      app_version:,
       **extra,
     )
   end

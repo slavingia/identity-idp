@@ -22,7 +22,9 @@ RSpec.describe 'native app journey with a passport chip' do
       issuer: country_certificate,
     )
   end
-  let(:chip_data_groups) { { 1 => passport_data_group_1, 14 => 'security infos'.b } }
+  let(:chip_data_groups) do
+    { 1 => passport_data_group_1, 14 => passport_data_group_14_with_chip_authentication }
+  end
   let(:sod) do
     passport_security_object(data_groups: chip_data_groups, signer_key:, signer_certificate:)
   end

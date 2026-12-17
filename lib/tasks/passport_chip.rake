@@ -19,9 +19,9 @@ namespace :passport_chip do
 
     destination = IdentityConfig.store.passport_chip_csca_bundle_path
     if destination.blank?
-      warn 'passport_chip_csca_bundle_path is not set; nothing written'
+      abort 'passport_chip_csca_bundle_path is not set; nothing written'
     elsif store.certificates.empty?
-      warn 'No certificate was kept; the existing file is left as it is'
+      abort 'No certificate was kept; the existing file is left as it is'
     else
       temporary = "#{destination}.#{Process.pid}"
       File.write(temporary, store.to_pem)
