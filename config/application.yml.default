@@ -89,6 +89,7 @@ check_user_password_compromised_enabled: false
 component_previews_embed_frame_ancestors: '[]'
 component_previews_enabled: false
 country_phone_number_overrides: '{}'
+dark_mode_enabled: false
 dashboard_api_token: ''
 dashboard_url: https://dashboard.demo.login.gov
 data_warehouse_enabled: false

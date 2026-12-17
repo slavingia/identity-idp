@@ -106,6 +106,7 @@ module IdentityConfig
     config.add(:component_previews_embed_frame_ancestors, type: :json)
     config.add(:component_previews_enabled, type: :boolean)
     config.add(:country_phone_number_overrides, type: :json)
+    config.add(:dark_mode_enabled, type: :boolean)
     config.add(:dashboard_api_token, type: :string)
     config.add(:dashboard_url, type: :string)
     config.add(:data_warehouse_enabled, type: :boolean)

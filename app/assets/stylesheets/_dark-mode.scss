@@ -1,0 +1,536 @@
+// Dark mode, shown when `dark_mode_enabled` is on (it adds the `dark-mode` class to the page) and
+// the reader's device prefers a dark appearance. With the setting off, or on a device set to light,
+// nothing here applies.
+//
+// The palette and its rules follow the IRS app's dark mode
+// (taxpayer-services-and-online-accounts/expo-irs, constants/theme.ts and constants/momentum.ts):
+// - a near-black page, not pure black, with flat surfaces edged by a hairline and no shadows
+// - white headings, light gray body text, and a light sky blue for links, focus and accents
+// - the light-mode navy never appears on a dark surface: the header, banner and footer use a
+//   near-black gray instead
+// - the primary button keeps a blue face with a white label, so it still reads as the main action
+// - status colors are the lighter variants that pass AA on the dark page, with translucent fills
+
+$dark-page: #121212;
+$dark-chrome: #1e1e1e; // header, banner and footer (IRS `navyDark`)
+$dark-raised: #2a2a2a; // code blocks, menus and other raised surfaces (IRS `modal`)
+$dark-brand-tint: #25303c; // in place of the pale blue fills (IRS `brandTileBg`)
+$dark-ink: #fff;
+$dark-ink-2: #e0e0e0;
+$dark-ink-3: #98989d;
+$dark-border: #2c2c2c;
+$dark-card-edge: rgb(110 110 116 / 50%);
+$dark-input-border: #8a8a8a;
+$dark-accent: #81c5f8;
+$dark-accent-hover: #b3dcfb;
+$dark-accent-soft: rgb(129 197 248 / 16%);
+$dark-button: #0071bc;
+$dark-button-hover: #00599c;
+$dark-button-active: #004c97;
+$dark-disabled-face: #3a3a3c;
+$dark-success: #4cc38a;
+$dark-success-bg: #12291c;
+$dark-warning: #e0a45e;
+$dark-warning-bg: rgb(224 164 94 / 16%);
+$dark-error: #ff6369;
+$dark-error-bg: #3c1618;
+$dark-info: #57bfd4;
+
+@media (prefers-color-scheme: dark) {
+  html.dark-mode {
+    color-scheme: dark;
+    background-color: $dark-chrome;
+
+    body,
+    .site-wrap:has(.proofing-agent-expired-page) {
+      color: $dark-ink-2;
+      background-color: $dark-page;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    .page-heading,
+    legend,
+    .usa-legend,
+    .usa-label,
+    .usa-process-list__heading {
+      color: $dark-ink;
+    }
+
+    .usa-legend,
+    hr,
+    .block-link,
+    .footer__links,
+    lg-step-indicator {
+      border-color: $dark-border;
+    }
+
+    // Links, focus and the quieter buttons
+    a,
+    a:visited,
+    .usa-link,
+    .usa-link:visited,
+    .usa-skipnav,
+    .usa-button--unstyled,
+    .usa-button--unstyled:visited,
+    .usa-accordion__button,
+    .usa-banner__button,
+    .usa-banner__header-action,
+    .text-primary {
+      color: $dark-accent;
+    }
+
+    a:hover,
+    a:active,
+    .usa-link:hover,
+    .usa-link:active,
+    .usa-button--unstyled:hover,
+    .usa-button--unstyled:active,
+    .usa-banner__button:hover,
+    .usa-banner__header-action:hover {
+      color: $dark-accent-hover;
+    }
+
+    .usa-banner__button::after,
+    .usa-banner__header-action::after {
+      background-color: $dark-accent;
+    }
+
+    :focus,
+    .usa-focus,
+    .usa-checkbox__input:focus + [class*='__label']::before,
+    .usa-radio__input:focus + [class*='__label']::before {
+      outline-color: $dark-accent;
+    }
+
+    .usa-skipnav:focus {
+      background-color: $dark-page;
+    }
+
+    // Buttons
+    .usa-button:not(
+        .usa-button--outline,
+        .usa-button--unstyled,
+        .usa-button--secondary,
+        .usa-button--danger,
+        .usa-button--base
+      ) {
+      color: $dark-ink;
+      background-color: $dark-button;
+
+      &:hover {
+        background-color: $dark-button-hover;
+      }
+
+      &:active {
+        background-color: $dark-button-active;
+      }
+    }
+
+    .usa-button--outline,
+    .usa-button--secondary {
+      color: $dark-accent;
+      background-color: transparent;
+      box-shadow: inset 0 0 0 1px $dark-accent;
+
+      &.usa-button--big {
+        box-shadow: inset 0 0 0 2px $dark-accent;
+      }
+
+      &:hover,
+      &:active {
+        color: $dark-accent-hover;
+        background-color: $dark-accent-soft;
+      }
+    }
+
+    .usa-button--danger:not(.usa-button--outline) {
+      background-color: #cd2026;
+    }
+
+    .usa-button--danger.usa-button--outline:not(:disabled, [aria-disabled='true']) {
+      color: $dark-error;
+      background-color: transparent;
+      box-shadow: inset 0 0 0 1px $dark-error;
+
+      &.usa-button--big {
+        box-shadow: inset 0 0 0 2px $dark-error;
+      }
+
+      &:hover,
+      &:active {
+        background-color: $dark-error-bg;
+      }
+    }
+
+    .usa-button:disabled,
+    .usa-button[aria-disabled='true'] {
+      color: $dark-ink-3;
+      background-color: $dark-disabled-face;
+      box-shadow: none;
+    }
+
+    .usa-button--unstyled:disabled,
+    .usa-button--unstyled[aria-disabled='true'] {
+      background-color: transparent;
+    }
+
+    .spinner-button__action-message {
+      color: $dark-ink-2;
+    }
+
+    // Fields
+    .usa-input,
+    .usa-select,
+    .usa-textarea,
+    .usa-combo-box__input {
+      color: $dark-ink;
+      background-color: transparent;
+      border-color: $dark-input-border;
+    }
+
+    .usa-select option {
+      color: $dark-ink;
+      background-color: $dark-raised;
+    }
+
+    .usa-input:disabled,
+    .usa-input[aria-disabled='true'],
+    .usa-select:disabled {
+      color: $dark-ink-3;
+      background-color: $dark-raised;
+    }
+
+    .usa-input--error {
+      border-color: $dark-error;
+    }
+
+    .usa-input--success {
+      border-color: $dark-success;
+    }
+
+    .usa-hint,
+    .usa-checkbox__label-description,
+    .usa-radio__label-description {
+      color: $dark-ink-3;
+    }
+
+    .usa-error-message,
+    .usa-hint--required,
+    .usa-label--required {
+      color: $dark-error;
+    }
+
+    .usa-success-message {
+      color: $dark-success;
+    }
+
+    .usa-form-group--error {
+      border-left-color: $dark-error;
+    }
+
+    // Checkboxes and radios
+    .usa-checkbox,
+    .usa-radio {
+      background: transparent;
+    }
+
+    .usa-checkbox__label,
+    .usa-radio__label {
+      color: $dark-ink-2;
+    }
+
+    .usa-checkbox__label::before,
+    .usa-radio__label::before {
+      background-color: transparent;
+      box-shadow: inset 0 0 0 1px $dark-input-border;
+    }
+
+    .usa-checkbox__input:checked + .usa-checkbox__label::before {
+      background-color: $dark-button;
+      box-shadow: inset 0 0 0 1px $dark-accent;
+    }
+
+    .usa-radio__input:checked + .usa-radio__label::before {
+      background-color: $dark-page;
+      box-shadow: inset 0 0 0 3px $dark-accent;
+    }
+
+    .usa-checkbox__input--tile + .usa-checkbox__label,
+    .usa-radio__input--tile + .usa-radio__label,
+    .usa-checkbox__input--bordered + .usa-checkbox__label,
+    .usa-radio__input--bordered + .usa-radio__label {
+      color: $dark-ink;
+      background-color: $dark-page;
+      border-color: $dark-card-edge;
+    }
+
+    .usa-checkbox__input--tile:checked + .usa-checkbox__label,
+    .usa-radio__input--tile:checked + .usa-radio__label,
+    .usa-checkbox__input--bordered:checked + .usa-checkbox__label,
+    .usa-radio__input--bordered:checked + .usa-radio__label {
+      background-color: $dark-accent-soft;
+      border-color: $dark-accent;
+    }
+
+    .usa-checkbox__input:disabled + .usa-checkbox__label,
+    .usa-radio__input:disabled + .usa-radio__label {
+      color: $dark-ink-3;
+    }
+
+    // Alerts: translucent fills on the dark page, with the status color on the edge
+    .usa-alert,
+    .usa-alert .usa-alert__body {
+      color: $dark-ink-2;
+      background-color: $dark-raised;
+    }
+
+    .usa-alert .usa-alert__body::before {
+      background-color: $dark-ink-2;
+    }
+
+    .usa-alert .usa-alert__body .usa-link,
+    .usa-alert .usa-alert__body .usa-link:visited {
+      color: $dark-accent;
+    }
+
+    .usa-alert--info,
+    .usa-alert--info .usa-alert__body {
+      background-color: $dark-brand-tint;
+    }
+
+    .usa-alert--info {
+      border-left-color: $dark-info;
+    }
+
+    .usa-alert--success,
+    .usa-alert--success .usa-alert__body {
+      background-color: $dark-success-bg;
+    }
+
+    .usa-alert--success {
+      border-left-color: $dark-success;
+    }
+
+    .usa-alert--warning,
+    .usa-alert--warning .usa-alert__body {
+      background-color: $dark-warning-bg;
+    }
+
+    .usa-alert--warning {
+      border-left-color: $dark-warning;
+    }
+
+    .usa-alert--error,
+    .usa-alert--error .usa-alert__body {
+      background-color: $dark-error-bg;
+    }
+
+    .usa-alert--error {
+      border-left-color: $dark-error;
+    }
+
+    .usa-alert--info-time::before {
+      background-color: $dark-info;
+    }
+
+    // Accordions
+    .usa-accordion,
+    .usa-accordion__content {
+      color: $dark-ink-2;
+      background-color: $dark-page;
+    }
+
+    .usa-accordion__button {
+      background-color: transparent;
+      border-color: $dark-card-edge;
+
+      &:hover,
+      &:active {
+        color: $dark-accent-hover;
+        background-color: $dark-accent-soft;
+      }
+    }
+
+    .usa-accordion--bordered .usa-accordion__content {
+      border-color: $dark-card-edge;
+    }
+
+    // Page chrome: never the light-mode navy on a dark surface
+    .usa-banner,
+    .usa-banner__header,
+    .usa-banner__header--expanded,
+    .page-header--basic,
+    .footer {
+      color: $dark-ink-2;
+      background-color: $dark-chrome;
+    }
+
+    .usa-banner__content {
+      color: $dark-ink-2;
+    }
+
+    .usa-banner__button[aria-expanded='true']::before {
+      background-color: $dark-chrome;
+    }
+
+    .footer a,
+    .footer a:visited {
+      color: $dark-ink;
+    }
+
+    .footer a:hover {
+      color: $dark-accent-hover;
+    }
+
+    .footer__links {
+      border-color: $dark-border;
+    }
+
+    .language-picker .usa-accordion__content,
+    .language-picker__label.usa-accordion__button[aria-expanded='true'] {
+      background-color: $dark-raised;
+      border-color: $dark-border;
+    }
+
+    .language-picker__label {
+      border-color: $dark-card-edge;
+    }
+
+    .language-picker__list li + li {
+      border-color: $dark-border;
+    }
+
+    // Surfaces. The light page tint behind the cards becomes the flat dark page, and the cards
+    // are told apart by their hairline edge, as in the IRS app.
+    .site-wrap.bg-primary-lighter,
+    body.site {
+      background-color: $dark-page;
+    }
+
+    .card,
+    .bg-white {
+      background-color: $dark-page;
+    }
+
+    .card {
+      border: 1px solid $dark-card-edge;
+    }
+
+    .bg-base-lightest,
+    code {
+      background-color: $dark-raised;
+    }
+
+    .bg-primary-lightest,
+    .bg-primary-lighter,
+    .bg-accent-cool-lighter {
+      background-color: $dark-brand-tint;
+    }
+
+    .border-primary-light,
+    .border-base-lighter {
+      border-color: $dark-border;
+    }
+
+    .border-base-darker {
+      border-color: $dark-input-border;
+    }
+
+    .text-base {
+      color: $dark-ink-3;
+    }
+
+    .text-accent-warm-dark {
+      color: $dark-warning;
+    }
+
+    .usa-tag {
+      color: $dark-ink;
+      background-color: $dark-disabled-face;
+    }
+
+    .usa-process-list__item {
+      border-left-color: $dark-border;
+    }
+
+    .usa-process-list__item::before {
+      color: $dark-page;
+      background-color: $dark-accent;
+      box-shadow: 0 0 0 0.25rem $dark-page;
+    }
+
+    // Component styles, which load after this file. The `html.dark-mode` prefix outranks them.
+    .tab-navigation .usa-button-group {
+      background-color: $dark-raised;
+    }
+
+    .modal__content {
+      color: $dark-ink-2;
+      background-color: $dark-raised;
+    }
+
+    .manageable-authenticator__edit {
+      border-color: $dark-card-edge;
+    }
+
+    .password-strength__meter-bar {
+      background-color: $dark-disabled-face;
+    }
+
+    .iti__dropdown-content,
+    .iti__country-list {
+      color: $dark-ink;
+      background-color: $dark-raised;
+      border-color: $dark-card-edge;
+    }
+
+    .iti__dial-code {
+      color: $dark-ink-3;
+    }
+
+    // The padlock in the banner is a black drawing; draw it light like the words around it.
+    .usa-banner__lock-image {
+      filter: invert(1);
+    }
+
+    // Step indicator
+    lg-step-indicator {
+      box-shadow: none;
+
+      &::before {
+        background: linear-gradient(to right, $dark-page, $dark-page 17%, rgb(18 18 18 / 0%));
+      }
+
+      &::after {
+        background: linear-gradient(to left, $dark-page, $dark-page 17%, rgb(18 18 18 / 0%));
+      }
+    }
+
+    .step-indicator__step::before,
+    .step-indicator__step:not(:last-child)::after {
+      background-color: $dark-disabled-face;
+    }
+
+    .step-indicator__step--current::before {
+      background-color: $dark-page;
+      border-color: $dark-success;
+    }
+
+    .step-indicator__step--complete::before {
+      background-color: $dark-page;
+    }
+
+    .step-indicator__step--complete:not(:last-child)::after {
+      background-color: $dark-success;
+    }
+
+    .step-indicator__step--current .step-indicator__step-title {
+      color: $dark-ink;
+    }
+  }
+}
