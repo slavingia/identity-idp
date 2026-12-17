@@ -14,7 +14,7 @@ RSpec.describe Idv::PassportChipSelfiesController do
   let(:comparison) { FaceMatch::Result.new(match: true, live: true, score: 0.98, vendor: 'spec') }
   let(:adapter) do
     instance_double(
-      FaceMatch::Adapters::Refusing, capture_kind: nil, begin_capture: nil, compare: comparison,
+      FaceMatch::Adapters::Refusing, capture_kind: nil, begin_capture: nil, compare: comparison
     )
   end
 
