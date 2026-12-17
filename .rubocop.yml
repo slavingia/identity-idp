@@ -923,6 +923,7 @@ Rails/DuplicateScope:
 Rails/DynamicFindBy:
   Exclude:
     - spec/features/**/*.rb
+    - app/services/app_attestation/android_verifier.rb
 
 Rails/EagerEvaluationLogMessage:
   Enabled: true
