@@ -4918,14 +4918,14 @@ module AnalyticsEvents
     track_event(:idv_passport_chip_passkey_submitted, success:, error:, attested:, **extra)
   end
 
-  # A native app asked for a nonce to read a passport chip for a capture session
-  def idv_passport_chip_read_requested(**extra)
-    track_event(:idv_passport_chip_read_requested, **extra)
-  end
-
   # A native app asked to use a capture session that another client had already claimed
   def idv_passport_chip_read_refused_claimed(**extra)
     track_event(:idv_passport_chip_read_refused_claimed, **extra)
+  end
+
+  # A native app asked for a nonce to read a passport chip for a capture session
+  def idv_passport_chip_read_requested(**extra)
+    track_event(:idv_passport_chip_read_requested, **extra)
   end
 
   # @param [Boolean] success Whether the read passed every check
