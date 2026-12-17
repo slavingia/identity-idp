@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe Idv::PassportChipSelfiesController do
+  include PassportChipHelper
+
   let(:user) { create(:user) }
   let(:document_capture_session) do
     DocumentCaptureSession.create!(user:, requested_at: Time.zone.now)
@@ -23,6 +25,7 @@ RSpec.describe Idv::PassportChipSelfiesController do
       face_match_liveness_required: liveness_required,
     )
     allow(controller).to receive(:app_attested?).and_return(attested)
+    claim_passport_chip_capture_session(uuid)
     allow(FaceMatch).to receive(:adapter).and_return(adapter)
     document_capture_session.request_passport_book!
     document_capture_session.store_result_from_response(
@@ -71,6 +74,56 @@ RSpec.describe Idv::PassportChipSelfiesController do
       get :show, params: { 'document-capture-session' => uuid }
 
       expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe 'what the app can act on' do
+    it 'says the path is switched off' do
+      allow(IdentityConfig.store).to receive(:passport_chip_in_app_enabled).and_return(false)
+
+      get :show, params: { 'document-capture-session' => uuid }
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(JSON.parse(response.body)).to eq('error' => 'unavailable')
+    end
+
+    it 'asks an older app to upgrade' do
+      allow(IdentityConfig.store).to receive(:passport_chip_minimum_app_version)
+        .and_return('1.4.0')
+      request.headers['X-Login-App-Version'] = '1.3.0'
+
+      get :show, params: { 'document-capture-session' => uuid }
+
+      expect(response).to have_http_status(:upgrade_required)
+      expect(JSON.parse(response.body)).to include(
+        'error' => 'upgrade_required', 'minimum_version' => '1.4.0',
+      )
+    end
+
+    it 'refuses a client that did not claim the capture session, and does not let it claim' do
+      session.delete(:passport_chip_claims)
+
+      get :show, params: { 'document-capture-session' => uuid }
+
+      expect(response).to have_http_status(:conflict)
+      expect(JSON.parse(response.body)).to eq('error' => 'claimed')
+      expect(session[:passport_chip_claims]).to be_nil
+    end
+
+    it 'refuses a submission from a client that did not claim the capture session' do
+      session.delete(:passport_chip_claims)
+
+      post :create, params: { document_capture_session_uuid: uuid }, as: :json
+
+      expect(response).to have_http_status(:conflict)
+    end
+
+    it 'refuses when nobody has claimed the capture session' do
+      other = DocumentCaptureSession.create!(user:, requested_at: Time.zone.now)
+
+      get :show, params: { 'document-capture-session' => other.uuid }
+
+      expect(response).to have_http_status(:conflict)
     end
   end
 

@@ -241,6 +241,14 @@ module PassportChipHelper
     list.to_pem
   end
 
+  # Makes this test's client the one that claimed a capture session, as its
+  # first request for a chip read nonce would.
+  def claim_passport_chip_capture_session(uuid)
+    token = SecureRandom.hex(16)
+    REDIS_THROTTLE_POOL.with { |client| client.set("passport_chip_claim:#{uuid}", token) }
+    session[:passport_chip_claims] = { uuid => token }
+  end
+
   def passport_der_length(length)
     return [length].pack('C') if length < 0x80
     bytes = [length].pack('N').sub(/\A\x00+/n, '')

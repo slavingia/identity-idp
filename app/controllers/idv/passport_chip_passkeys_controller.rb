@@ -10,15 +10,16 @@ module Idv
   class PassportChipPasskeysController < ApplicationController
     include RenderConditionConcern
     include NativeAppCaptureConcern
+    include PassportChipApiConcern
 
     NONCE_SESSION_KEY = :passport_chip_passkey_nonce
     CHALLENGE_BYTES = 32
     ALGORITHMS = [-7, -257].freeze
 
-    check_or_render_not_found -> do
-      FeatureManagement.passport_chip_in_app_enabled? &&
-        IdentityConfig.store.passport_chip_passkey_enabled
-    end
+    prepend_before_action :confirm_app_version
+    prepend_before_action :confirm_available
+    check_or_render_not_found -> { IdentityConfig.store.passport_chip_passkey_enabled }
+    before_action :confirm_claim
 
     def show
       challenge = SecureRandom.random_bytes(CHALLENGE_BYTES)
@@ -45,6 +46,12 @@ module Idv
     end
 
     private
+
+    # The chip read comes first and claims the capture session. This step is
+    # only for the client that made that claim.
+    def passport_chip_claim_allowed?
+      false
+    end
 
     def request_failure
       return :attestation if !app_attested?
