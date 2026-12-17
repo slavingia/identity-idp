@@ -22,6 +22,7 @@ Refer to the [_Local Development_ documentation](./docs/local-development.md) to
 - [Front-end Architecture](docs/frontend.md)
 - [Local Development](docs/local-development.md)
 - [Mobile local development](docs/mobile.md)
+- [Passport chip in the app: production readiness](docs/passport-chip-readiness.md)
 - [Security](docs/SECURITY.md)
 - [Troubleshooting Local Development](docs/troubleshooting.md)
 - [Upgrade and A/B test Acuant SDK](docs/sdk-upgrade.md)
