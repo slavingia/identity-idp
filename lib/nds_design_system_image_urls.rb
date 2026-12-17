@@ -2,7 +2,8 @@
 
 require 'propshaft/compiler'
 
-# Propshaft compiler for the NDS stylesheets (nds_application.css, nds_print.css).
+# Propshaft compiler for the NDS stylesheets (nds_application.css, nds_print.css and the
+# generated nds_dark_mode.css).
 #
 # Those bundles are compiled from identity-design-system's packages-nds sources, whose component
 # styles reference the design system's mask icons relative to its own dist/assets/css/nds/ output,
@@ -18,7 +19,7 @@ require 'propshaft/compiler'
 # resolves to the digested asset as for any other asset URL. No icon files are copied into idp
 # and the design system is not modified.
 class NdsDesignSystemImageUrls < Propshaft::Compiler
-  BUNDLES = %w[nds_application.css nds_print.css].freeze
+  BUNDLES = %w[nds_application.css nds_print.css nds_dark_mode.css].freeze
   ASSET_DIRECTORIES = 'nds-icons|commit-mono|inter'
   URL_PATTERN =
     %r{url\(\s*(["']?)\.\./\.\./(?:img|fonts)/((?:#{ASSET_DIRECTORIES})/[^"'\s)]+)\1\s*\)}
