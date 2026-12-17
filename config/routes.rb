@@ -84,6 +84,8 @@ Rails.application.routes.draw do
 
   post '/api/service_provider' => 'service_provider#update'
   post '/api/verify/images' => 'idv/image_uploads#create'
+  get '/api/verify/passport_chip' => 'idv/passport_chip_reads#show'
+  post '/api/verify/passport_chip' => 'idv/passport_chip_reads#create'
   post '/api/logger' => 'frontend_log#create'
 
   get '/robots.txt' => 'robots#index'
@@ -485,11 +487,18 @@ Rails.application.routes.draw do
       get '/hybrid_mobile/socure/document_capture_errors' => 'hybrid_mobile/socure/errors#show', as: :hybrid_mobile_socure_document_capture_errors
       get '/hybrid_mobile/choose_id_type' => 'hybrid_mobile/choose_id_type#show'
       put '/hybrid_mobile/choose_id_type' => 'hybrid_mobile/choose_id_type#update'
+      get '/hybrid_mobile/passport_chip' => 'hybrid_mobile/passport_chip#show'
+      put '/hybrid_mobile/passport_chip' => 'hybrid_mobile/passport_chip#update'
+      delete '/hybrid_mobile/passport_chip' => 'hybrid_mobile/passport_chip#destroy'
       get '/hybrid_handoff' => 'hybrid_handoff#show'
       get '/phone_required' => 'phone_required#show'
       put '/hybrid_handoff' => 'hybrid_handoff#update'
       get '/choose_id_type' => 'choose_id_type#show'
       put '/choose_id_type' => 'choose_id_type#update'
+      get '/passport_chip' => 'passport_chip_app#show',
+          constraints: ->(request) { request.params['document-capture-session'].present? }
+      get '/passport_chip' => 'passport_chip#show'
+      delete '/passport_chip' => 'passport_chip#destroy'
       get '/link_sent' => 'link_sent#show'
       put '/link_sent' => 'link_sent#update'
       get '/link_sent/poll' => 'link_sent_poll#show'

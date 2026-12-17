@@ -275,6 +275,22 @@ module AbTests
     user&.uuid
   end.freeze
 
+  # Where a person on an eligible phone is offered reading their passport's chip with the native
+  # app: suggested above the choice of ID (and wherever photographing an ID goes wrong), only where
+  # photographing an ID goes wrong, or nowhere. Buckets on user UUID, so a person gets the same
+  # answer on every request and on the app's requests for their capture session.
+  PASSPORT_CHIP_OFFER = AbTest.new(
+    experiment_name: 'Passport chip offer placement',
+    should_log: /^idv/i,
+    default_bucket: :control,
+    buckets: {
+      top_suggestion: IdentityConfig.store.passport_chip_top_suggestion_percent,
+      recovery_only: IdentityConfig.store.passport_chip_recovery_percent,
+    },
+  ) do |user:, **|
+    user&.uuid
+  end.freeze
+
   ITIN_ENABLED = AbTest.new(
     experiment_name: 'ITIN enabled',
     should_log: /^idv/i,

@@ -57,6 +57,12 @@ export interface InPersonContextProps {
   chooseIdTypePath?: string;
 
   /**
+   * path to the page that hands off to the native app to read a passport's chip, present only
+   * when that is offered to this person on this device
+   */
+  passportChipPath?: string;
+
+  /**
    * URL for Opt-in IPP, used when in_person_proofing_opt_in_enabled is enabled
    */
   howToVerifyURL?: string;

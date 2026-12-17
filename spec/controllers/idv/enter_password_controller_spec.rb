@@ -748,6 +748,25 @@ RSpec.describe Idv::EnterPasswordController do
         put :create, params: { user: { password: ControllerHelper::VALID_PASSWORD } }
       end
 
+      context 'when the document was a passport, as a chip read from the app stores it' do
+        before do
+          subject.idv_session.pii_from_doc = Pii::Passport.new(
+            **Idp::Constants::MOCK_IDV_APPLICANT_WITH_PASSPORT,
+          )
+        end
+
+        it 'sends the same notification of verification as any other document' do
+          put :create, params: { user: { password: ControllerHelper::VALID_PASSWORD } }
+
+          expect(user.reload.active_profile.idv_level).to eq('legacy_unsupervised')
+          expect_delivered_email(
+            to: [user.email_addresses.first.email],
+            subject: t('user_mailer.account_verified.subject', app_name: APP_NAME),
+          )
+          expect(user.events.where(event_type: :account_verified).count).to eq(1)
+        end
+      end
+
       it 'creates an `account_verified` event once per confirmation' do
         put :create, params: { user: { password: ControllerHelper::VALID_PASSWORD } }
         events_count = user.events.where(event_type: :account_verified, ip: '0.0.0.0')

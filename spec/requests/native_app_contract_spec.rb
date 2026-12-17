@@ -186,6 +186,64 @@ RSpec.describe 'native app contract' do
     end
   end
 
+  describe 'reading a passport chip for a capture session started in the browser' do
+    let(:document_capture_session) do
+      DocumentCaptureSession.create!(user: create(:user), requested_at: Time.zone.now)
+    end
+
+    before do
+      allow(IdentityConfig.store).to receive(:passport_chip_in_app_enabled).and_return(true)
+      allow(IdentityConfig.store).to receive(:native_app_attestation_enabled).and_return(true)
+    end
+
+    it 'issues a nonce for a capture session and none for an unknown one' do
+      get '/api/verify/passport_chip',
+          params: { 'document-capture-session' => document_capture_session.uuid },
+          headers: app_headers
+
+      expect(response.parsed_body.keys).to contain_exactly('nonce', 'expires_in', 'app')
+      expect(response.parsed_body['app']).to eq('available' => true)
+
+      get '/api/verify/passport_chip', params: { 'document-capture-session' => 'unknown' }
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'says when it wants the chip photo and which wallet presentations it can check' do
+      allow(IdentityConfig.store).to receive(:passport_chip_portrait_requested).and_return(true)
+      allow(IdentityConfig.store).to receive(:passport_chip_digital_id_enabled).and_return(true)
+      allow(IdentityConfig.store).to receive(:passport_chip_digital_id_trusted_issuers)
+        .and_return('apple_identity_document' => ['-----BEGIN CERTIFICATE-----'])
+
+      get '/api/verify/passport_chip',
+          params: { 'document-capture-session' => document_capture_session.uuid },
+          headers: app_headers
+
+      expect(response.parsed_body).to include(
+        'portrait' => true,
+        'digital_id' => { 'apple_identity_document' => true },
+      )
+    end
+
+    it 'refuses a read that carries no app attestation, without a CSRF token' do
+      get '/api/verify/passport_chip',
+          params: { 'document-capture-session' => document_capture_session.uuid },
+          headers: app_headers
+      post '/api/verify/passport_chip',
+           params: { document_capture_session_uuid: document_capture_session.uuid },
+           as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('verified' => false, 'error' => 'attestation')
+    end
+
+    it 'shows where to get the app when the link is opened in a browser' do
+      get idv_passport_chip_path('document-capture-session' => document_capture_session.uuid)
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   describe 'association files' do
     before do
       allow(IdentityConfig.store).to receive(:native_app_association_enabled).and_return(true)

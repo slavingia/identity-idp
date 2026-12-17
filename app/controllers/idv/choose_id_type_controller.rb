@@ -7,18 +7,23 @@ module Idv
     include StepIndicatorConcern
     include NativeAppDocumentStepConcern
     include Idv::ChooseIdTypeConcern
+    include Idv::PassportChipOfferConcern
+    include Idv::PassportChipLeaveConcern
 
+    before_action :leave_pending_passport_chip_hand_off
     before_action :confirm_step_allowed
 
     def show
       analytics.idv_doc_auth_choose_id_type_visited(**analytics_arguments)
+      log_passport_chip_offered('top_suggestion') if passport_chip_suggestion_url
+      log_passport_chip_offered('choose_id_link') if passport_chip_url
 
       render 'idv/shared/choose_id_type',
              locals: locals_attrs(
                presenter: Idv::ChooseIdTypePresenter.new,
                form_submit_url: idv_choose_id_type_path,
                show_verify_in_person: in_person_opt_in_available?,
-             ),
+             ).merge(passport_chip_url:, passport_chip_suggestion_url:),
              layout: true
     end
 
@@ -75,6 +80,16 @@ module Idv
     end
 
     private
+
+    def passport_chip_url
+      return if disable_passports? || !passport_chip_offer.desktop_link?
+      idv_passport_chip_path(placement: 'choose_id_link')
+    end
+
+    def passport_chip_suggestion_url
+      return if disable_passports? || !passport_chip_offer.top_suggestion?
+      idv_passport_chip_path(placement: 'top_suggestion')
+    end
 
     def in_person_opt_in_available?
       IdentityConfig.store.in_person_proofing_opt_in_enabled &&

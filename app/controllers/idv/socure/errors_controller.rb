@@ -9,6 +9,7 @@ module Idv
       include StepIndicatorConcern
       include AbTestAnalyticsConcern
       include SocureErrorsConcern
+      include Idv::PassportChipOfferConcern
 
       before_action :confirm_step_allowed
 
@@ -78,6 +79,7 @@ module Idv
           issuer: decorated_sp_session&.sp_issuer,
           passport_requested: document_capture_session&.passport_requested?,
           flow_path:,
+          passport_chip_path: passport_chip_recovery_path_for(error_code),
         )
       end
     end

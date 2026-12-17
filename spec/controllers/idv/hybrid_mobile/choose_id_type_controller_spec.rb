@@ -258,4 +258,81 @@ RSpec.describe Idv::HybridMobile::ChooseIdTypeController do
       end
     end
   end
+
+  describe 'the passport chip offer' do
+    include PassportChipOfferHelper
+
+    render_views
+
+    let(:top_suggestion) { 100 }
+    let(:recovery) { 0 }
+    let(:platforms) { ['iphone'] }
+    let(:user_agent) { PassportChipOfferHelper::IPHONE_USER_AGENT }
+    let(:suggestion) { t('doc_auth.passport_chip.suggestion.heading') }
+
+    before do
+      stub_passport_chip_offer(top_suggestion:, recovery:, platforms:)
+      request.headers['User-Agent'] = user_agent
+      get :show
+    end
+
+    after { reload_ab_tests_with_real_config }
+
+    it 'is suggested above the choices to a person on an iPhone' do
+      expect(response.body).to include(suggestion)
+      expect(response.body.index(suggestion))
+        .to be < response.body.index('doc_auth[choose_id_type_preference]')
+      expect(response.body)
+        .to include('/verify/hybrid_mobile/passport_chip?placement=top_suggestion')
+      expect(@analytics).to have_logged_event(
+        :idv_passport_chip_offered,
+        placement: 'top_suggestion', platform: 'iphone', flow_path: 'hybrid',
+      )
+    end
+
+    it 'leaves the existing choices as they are' do
+      expect(response.body).to include(t('doc_auth.forms.id_type_preference.drivers_license'))
+      expect(response.body).to include(t('doc_auth.forms.id_type_preference.passport'))
+    end
+
+    context 'on an Android phone' do
+      let(:user_agent) { PassportChipOfferHelper::ANDROID_USER_AGENT }
+
+      it 'is not offered' do
+        expect(response.body).not_to include(suggestion)
+        expect(response.body).not_to include('passport_chip')
+        expect(@analytics).not_to have_logged_event(:idv_passport_chip_offered)
+      end
+    end
+
+    context 'on a computer' do
+      let(:user_agent) { PassportChipOfferHelper::DESKTOP_USER_AGENT }
+
+      it 'is not offered' do
+        expect(response.body).not_to include(suggestion)
+        expect(response.body).not_to include('passport_chip')
+        expect(@analytics).not_to have_logged_event(:idv_passport_chip_offered)
+      end
+    end
+
+    context 'when the rollout is at zero' do
+      let(:top_suggestion) { 0 }
+
+      it 'is not offered to anybody' do
+        expect(response.body).not_to include(suggestion)
+        expect(response.body).not_to include('passport_chip')
+        expect(@analytics).not_to have_logged_event(:idv_passport_chip_offered)
+      end
+    end
+
+    context 'when only the recovery placement is rolled out' do
+      let(:top_suggestion) { 0 }
+      let(:recovery) { 100 }
+
+      it 'is not suggested at the top' do
+        expect(response.body).not_to include(suggestion)
+        expect(@analytics).not_to have_logged_event(:idv_passport_chip_offered)
+      end
+    end
+  end
 end

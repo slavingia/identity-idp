@@ -4878,6 +4878,98 @@ module AnalyticsEvents
     track_event('IdV: Not verified visited', **extra)
   end
 
+  # @param [Boolean] success Whether the presentation verified and named the passport's holder
+  # @param [Symbol, nil] error Which check refused it
+  # @param [String, nil] format The presentation format the app named
+  # A native app submitted a digital ID to tie a person to a passport chip read
+  def idv_passport_chip_digital_id_submitted(success:, error: nil, format: nil, **extra)
+    track_event(:idv_passport_chip_digital_id_submitted, success:, error:, format:, **extra)
+  end
+
+  # @param [String, nil] placement Where the person had taken the offer
+  # @param [String, nil] flow_path Whether they were in the standard or the hybrid flow
+  # @param [String, nil] via Whether they used the page's button or navigated away
+  # The person left the page that sends them to the native app, for where they came from
+  def idv_passport_chip_left(placement: nil, flow_path: nil, via: nil, **extra)
+    track_event(:idv_passport_chip_left, placement:, flow_path:, via:, **extra)
+  end
+
+  # @param [String] placement Where the offer was shown: top_suggestion, choose_id_link,
+  #   document_capture_troubleshooting or document_capture_error
+  # @param [String, nil] platform The kind of device the offer was made on
+  # @param [String, nil] flow_path Whether the person was in the standard or the hybrid flow
+  # A person was offered reading their passport's chip with the native app
+  def idv_passport_chip_offered(placement:, platform: nil, flow_path: nil, **extra)
+    track_event(:idv_passport_chip_offered, placement:, platform:, flow_path:, **extra)
+  end
+
+  # A native app asked to use a capture session that another client had already claimed
+  def idv_passport_chip_read_refused_claimed(**extra)
+    track_event(:idv_passport_chip_read_refused_claimed, **extra)
+  end
+
+  # A native app asked for a nonce to read a passport chip for a capture session
+  def idv_passport_chip_read_requested(**extra)
+    track_event(:idv_passport_chip_read_requested, **extra)
+  end
+
+  # @param [Boolean] success Whether the read passed every check
+  # @param [Symbol, nil] error Which check refused the read
+  # @param [Boolean] attested Whether the request carried a verified app attestation
+  # @param [String, nil] access How the app opened the chip, "PACE" or "BAC"
+  # @param [Integer] submit_attempts Document authentication attempts so far
+  # @param [String, nil] copy_check Which checks against a copied chip the signed security object
+  #   shows the chip has: active_authentication, chip_authentication, both joined by "+", or none
+  # @param [Boolean, nil] revocation_checked Whether a current revocation list from the issuing
+  #   country was consulted
+  # @param [String, nil] signature_scheme How the document signer signed, such as rsa_pss_sha256
+  # @param [Integer, nil] trust_bundle_age_days Days since the country certificates were rebuilt
+  # @param [String, nil] app_version The version the app reported
+  # A native app submitted a passport chip read
+  def idv_passport_chip_read_submitted(
+    success:,
+    attested:,
+    submit_attempts:,
+    error: nil,
+    access: nil,
+    copy_check: nil,
+    revocation_checked: nil,
+    signature_scheme: nil,
+    trust_bundle_age_days: nil,
+    app_version: nil,
+    **extra
+  )
+    track_event(
+      :idv_passport_chip_read_submitted,
+      success:,
+      error:,
+      attested:,
+      access:,
+      submit_attempts:,
+      copy_check:,
+      revocation_checked:,
+      signature_scheme:,
+      trust_bundle_age_days:,
+      app_version:,
+      **extra,
+    )
+  end
+
+  # @param [Boolean] app_link Whether the page was opened from the app link
+  # @param [String, nil] placement The offer the person took to get here
+  # @param [String, nil] platform The kind of device the page was shown on
+  # @param [String, nil] flow_path Whether the person was in the standard or the hybrid flow
+  # The page that sends a person to the native app to read their passport chip was shown
+  def idv_passport_chip_visited(
+    app_link:,
+    placement: nil,
+    platform: nil,
+    flow_path: nil,
+    **extra
+  )
+    track_event(:idv_passport_chip_visited, app_link:, placement:, platform:, flow_path:, **extra)
+  end
+
   # @param [String] acuantCaptureMode
   # @param [Boolean] acuant_sdk_upgrade_a_b_testing_enabled
   # @param [String] acuant_version

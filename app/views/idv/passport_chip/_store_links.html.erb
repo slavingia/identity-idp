@@ -1,0 +1,14 @@
+<% platform = Idv::PassportChipOffer.new(user_agent: request.user_agent, bucket: nil).platform %>
+<% stores = {
+     'iphone' => [t('doc_auth.passport_chip.get_app_ios'), IdentityConfig.store.passport_chip_app_store_url],
+     'android' => [t('doc_auth.passport_chip.get_app_android'), IdentityConfig.store.passport_chip_play_store_url],
+   } %>
+<% stores = stores.slice(platform) if stores.key?(platform) %>
+<% stores = stores.values.select { |_label, url| url.present? } %>
+<% if stores.any? %>
+  <ul class="usa-list usa-list--unstyled margin-top-2">
+    <% stores.each do |label, url| %>
+      <li><%= link_to label, url %></li>
+    <% end %>
+  </ul>
+<% end %>

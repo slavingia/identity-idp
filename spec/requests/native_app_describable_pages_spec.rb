@@ -13,8 +13,10 @@ RSpec.describe 'pages a native app can draw' do
   include NativeAppClientHelper
 
   let(:controllers) { %r{\A(accounts|idv|sign_up|two_factor_authentication|users)(/|\z)} }
-  # The phone's side of a hand-off from a computer is a browser by definition.
-  let(:outside) { %r{\A(idv/hybrid_mobile|idv/in_person/public)(/|\z)} }
+  # The phone's side of a hand-off from a computer is a browser by definition,
+  # and so is the page that hands a browser to the native app. The app's own
+  # endpoints answer in JSON of their own.
+  let(:outside) { %r{\A(idv/hybrid_mobile|idv/in_person/public|idv/passport_chip\w*)(/|\z)} }
 
   # A government employee ID is a certificate the browser presents to another
   # host, and photographing an ID in the browser is the page's own script.
