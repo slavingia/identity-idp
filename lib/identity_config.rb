@@ -428,6 +428,7 @@ module IdentityConfig
     config.add(:new_device_alert_window_start_in_minutes, type: :integer, allow_nil: true)
     config.add(:nds_look_and_feel_allowed_sp_issuers, type: :json)
     config.add(:newrelic_license_key, type: :string)
+    config.add(:official_banner_enabled, type: :boolean)
     config.add(:openid_connect_authorization_code_expiration_seconds, type: :integer)
     config.add(:openid_connect_content_security_form_action_enabled, type: :boolean)
     config.add(:openid_connect_private_key_jwt_pkce_enabled, type: :boolean)

@@ -1,5 +1,8 @@
 <header>
   <%= render 'shared/no_pii_banner' if FeatureManagement.show_no_pii_banner? %>
+  <%# The official government banner can be turned off with official_banner_enabled. The demo
+      variant, which tells people a non-production site is not real, always shows. %>
+  <% if IdentityConfig.store.official_banner_enabled || FeatureManagement.show_demo_banner? %>
   <section class="usa-banner usa-banner--centered" aria-label="<%= t('shared.banner.landmark_label') %>">
     <div class="usa-accordion">
       <div class="usa-banner__header">
@@ -67,6 +70,7 @@
       </div>
     </div>
   </section>
+  <% end %>
   <div class="page-header<%= ' page-header--basic' if !content_for?(:header) %>">
     <% if content_for?(:header) %>
       <%= yield(:header) %>
