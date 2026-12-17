@@ -7,13 +7,7 @@
   <div class="grid-row flex-justify tablet:padding-y-4">
     <div class="grid-col-auto display-flex flex-align-center padding-x-2 tablet:padding-x-0">
       <%= link_to(
-            image_tag(
-              asset_url('logo.svg'),
-              alt: APP_NAME,
-              class: 'text-bottom',
-              width: 155,
-              height: 21,
-            ),
+            logo_image_tag(class: 'text-bottom', width: 155, height: 21),
             root_path,
           ) %>
     </div>

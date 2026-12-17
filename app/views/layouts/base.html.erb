@@ -1,12 +1,18 @@
 <!DOCTYPE html>
-<html class="no-js" lang="<%= I18n.locale %>">
+<html class="<%= class_names('no-js', 'dark-mode': IdentityConfig.store.dark_mode_enabled) %>" lang="<%= I18n.locale %>">
 
 <head>
   <meta charset="utf-8" />
   <meta name="description" content="<%= APP_NAME %>" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="format-detection" content="telephone=no" />
+  <% if IdentityConfig.store.dark_mode_enabled %>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)" />
+  <% else %>
   <meta name="theme-color" content="#ffffff" />
+  <% end %>
   <meta name="og:site_name" content="<%= APP_NAME %>" />
 
   <% if content_for?(:meta_refresh) %>

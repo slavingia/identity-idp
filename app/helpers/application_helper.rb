@@ -1,6 +1,22 @@
 # frozen_string_literal: true
 
 module ApplicationHelper
+  # The Login.gov logo. With dark mode on, a reader whose device prefers dark gets the white logo,
+  # since the navy one would not show on a dark header.
+  def logo_image_tag(**options)
+    image = image_tag(asset_url('logo.svg'), alt: APP_NAME, **options)
+    return image if !IdentityConfig.store.dark_mode_enabled
+
+    content_tag(:picture) do
+      safe_join(
+        [
+          tag.source(srcset: asset_url('logo-white.svg'), media: '(prefers-color-scheme: dark)'),
+          image,
+        ],
+      )
+    end
+  end
+
   # Sets the page title
   def title=(title)
     content_for(:title) { title }
