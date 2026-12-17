@@ -70,7 +70,7 @@ Nothing below is confirmed by the State Department, the Government Publishing Of
 
 | Gap | State | Who |
 | --- | --- | --- |
-| Policy for a chip that offers no copy check | Built both ways behind `passport_chip_without_copy_check_accepted` (default false: refuse). Done, verified by spec at the service level; the controller specs for it are written and have not run | Team: policy |
+| Policy for a chip that offers no copy check | Built both ways behind `passport_chip_without_copy_check_accepted` (default false: refuse). Done, verified by spec at the service level; the controller specs for it ran under Rails on 2026-12-16 | Team: policy |
 | Confirm what U.S. books support, by generation | Not done | Team, with the State Department |
 | Measure it | `copy_check` on `idv_passport_chip_read_submitted` | Team, once reads exist |
 
@@ -212,12 +212,12 @@ Every event and log line on the path was read for personal data.
 | Time limit | Not done. Verification is a handful of hash and signature operations on bounded input; no timeout wraps it | Here, if wanted |
 | Parameter handling | `data_groups` is read with `to_unsafe_h` on purpose: its keys are data group numbers. Keys are converted to integers and limited to 1 to 16; values are Base64 text. Nothing from the request reaches a query, a file path or a template | Done |
 | CSRF | The `POST` skips the authenticity token because it carries no signed-in cookie and must carry a verified attestation over the request body | Team: review the reasoning |
-| Brakeman | Not run. The bundle could not be installed (section 13) | Here, with disk space |
+| Brakeman | Run on 2026-12-16 at `381b819`: 0 security warnings, 0 errors | — |
 | Dependency review | No gem or package is added by this branch | Done |
 
 ## 13. What has run
 
-See "What ran and what did not" in the pull request for the list by commit. In short: the service specs for the verifier run in plain Ruby against the real classes (104 examples, 0 failures on 2026-12-16); the controller, request and feature specs last ran under Rails at an earlier commit, and the ones this audit added or changed have not run at all, because the machine had 2 GB of free disk and the bundle needs more than that to install; the whole suite, the browser-driven feature specs, Brakeman and the full RuboCop configuration have never run on this branch.
+See the Rails run at the top of the pull request for the list by commit. In short, on 2026-12-16: the controller, request, service and feature specs for this path ran under Rails with built assets (1201 examples, 0 failures, 4 pending), `make lint` passes at every step including RuboCop and Brakeman, and every spec directory that needs no browser ran on the branch stacked above this one. Feature specs that need a browser have never run: the driver set-up fails against the Chrome on the machine used.
 
 ## 14. Verification against public specimen data
 
