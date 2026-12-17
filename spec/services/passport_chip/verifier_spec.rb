@@ -24,7 +24,9 @@ RSpec.describe PassportChip::Verifier do
   end
   let(:scheme) { :default }
   let(:mrz) { passport_mrz }
-  let(:chip_data_groups) { { 1 => passport_data_group_1(mrz), 14 => 'security infos'.b } }
+  let(:chip_data_groups) do
+    { 1 => passport_data_group_1(mrz), 14 => passport_data_group_14('0.4.0.127.0.7.1.1.4.1.3') }
+  end
   let(:data_groups) { chip_data_groups }
   let(:sod) do
     passport_security_object(
@@ -114,7 +116,7 @@ RSpec.describe PassportChip::Verifier do
   end
 
   it 'refuses a read without data group 1' do
-    result = described_class.new(sod:, data_groups: { 14 => 'security infos'.b }, trust_store:).call
+    result = described_class.new(sod:, data_groups: chip_data_groups.except(1), trust_store:).call
 
     expect(result.to_h).to include(success: false, error: :data_group_missing)
   end

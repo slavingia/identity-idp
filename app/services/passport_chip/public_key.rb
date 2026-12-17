@@ -37,9 +37,12 @@ module PassportChip
     end
 
     def named_curve_key(explicit_parameters, point)
-      prime = explicit_parameters.value[1].value[1].value
+      described = curve_description(explicit_parameters)
       curve = CURVES.find do |name|
-        group_prime(OpenSSL::PKey::EC::Group.new(name)) == prime
+        group = OpenSSL::PKey::EC::Group.new(name)
+        named = named_description(group)
+        named = named.except(:cofactor) if described[:cofactor].nil?
+        named == described.except(:base).compact && same_base?(group, described[:base])
       end
       raise Error.new(:unsupported_key) if curve.nil?
 
@@ -55,10 +58,31 @@ module PassportChip
       )
     end
 
-    def group_prime(group)
-      explicit = OpenSSL::PKey::EC::Group.new(group)
-      explicit.asn1_flag = OpenSSL::PKey::EC::EXPLICIT_CURVE
-      OpenSSL::ASN1.decode(explicit.to_der).value[1].value[1].value
+    def curve_description(parameters)
+      _version, field, curve, base, order, cofactor = parameters.value
+      {
+        prime: field.value[1].value.to_i,
+        a: OpenSSL::BN.new(curve.value[0].value, 2).to_i,
+        b: OpenSSL::BN.new(curve.value[1].value, 2).to_i,
+        order: order.value.to_i,
+        cofactor: cofactor ? cofactor.value.to_i : nil,
+        base: base.value,
+      }
+    end
+
+    def named_description(group)
+      @named_descriptions ||= {}
+      @named_descriptions[group.curve_name] ||= begin
+        explicit = OpenSSL::PKey::EC::Group.new(group)
+        explicit.asn1_flag = OpenSSL::PKey::EC::EXPLICIT_CURVE
+        curve_description(OpenSSL::ASN1.decode(explicit.to_der)).except(:base)
+      end
+    end
+
+    def same_base?(group, encoded)
+      OpenSSL::PKey::EC::Point.new(group, OpenSSL::BN.new(encoded, 2)) == group.generator
+    rescue OpenSSL::OpenSSLError
+      false
     end
   end
 end

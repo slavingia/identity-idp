@@ -28,6 +28,8 @@ module PassportChip
     # the given certificates, which the publisher makes known separately.
     # @param [Array<OpenSSL::X509::Certificate>] signer_roots
     # @raise [Error] :signature, :untrusted or :expired_certificate
+    MAX_LIST_BYTES = 16 * 1024 * 1024
+
     def verify(signer_roots:, time: Time.zone.now)
       verify_signature
       TrustStore.new(certificates: signer_roots.map(&:to_pem))
@@ -39,6 +41,10 @@ module PassportChip
 
     def content_types
       [CONTENT_TYPE]
+    end
+
+    def max_bytes
+      MAX_LIST_BYTES
     end
 
     def parse_content
