@@ -25,4 +25,42 @@ RSpec.describe 'shared/_banner.html.erb' do
 
     expect(rendered).to_not have_content('<strong>')
   end
+
+  context 'with the official banner turned off' do
+    before { allow(IdentityConfig.store).to receive(:official_banner_enabled).and_return(false) }
+
+    it 'leaves out the official government banner' do
+      render
+
+      expect(rendered).not_to have_css('.usa-banner')
+      expect(rendered).not_to have_content(t('shared.banner.official_site'))
+    end
+
+    it 'still renders the page header' do
+      render
+
+      expect(rendered).to have_css('.page-header')
+    end
+
+    context 'on a non-production site' do
+      before { allow(FeatureManagement).to receive(:show_demo_banner?).and_return(true) }
+
+      it 'still says the site is not real' do
+        render
+
+        expect(rendered).to have_content(t('shared.banner.fake_site'))
+      end
+    end
+  end
+
+  context 'with the official banner on' do
+    before { allow(IdentityConfig.store).to receive(:official_banner_enabled).and_return(true) }
+
+    it 'renders the official government banner' do
+      render
+
+      expect(rendered).to have_css('.usa-banner')
+      expect(rendered).to have_content(t('shared.banner.official_site'))
+    end
+  end
 end

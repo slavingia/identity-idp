@@ -417,6 +417,7 @@ nds_look_and_feel_allowed_sp_issuers: '[]'
 new_device_alert_delay_in_minutes: 5
 new_device_alert_window_start_in_minutes: 480
 newrelic_license_key: ''
+official_banner_enabled: true
 openid_connect_authorization_code_expiration_seconds: 300
 openid_connect_content_security_form_action_enabled: false
 openid_connect_private_key_jwt_pkce_enabled: false
