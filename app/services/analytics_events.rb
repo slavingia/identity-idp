@@ -4988,6 +4988,7 @@ module AnalyticsEvents
   # @param [String, nil] model The model the service used
   # @param [String, nil] version The version of that model
   # @param [Boolean, nil] usable False when the capture was too poor to compare
+  # @param [Float, nil] liveness_score The service's confidence that the capture was live
   # @param [String, nil] liveness_provider What the app says prompted the live capture
   # @param [Hash, nil] liveness_transcript What the app says it asked for and saw, never decisive
   # A native app sent a selfie to compare with the photo from a passport chip
@@ -5004,6 +5005,7 @@ module AnalyticsEvents
     model: nil,
     version: nil,
     usable: nil,
+    liveness_score: nil,
     liveness_provider: nil,
     liveness_transcript: nil,
     **extra
@@ -5022,6 +5024,7 @@ module AnalyticsEvents
       model:,
       version:,
       usable:,
+      liveness_score:,
       liveness_provider:,
       liveness_transcript:,
       **extra,

@@ -6,6 +6,10 @@ module FaceMatch
     class Refusing
       VENDOR = 'none'
 
+      def capture_kind
+        nil
+      end
+
       def begin_capture(reference: nil) # rubocop:disable Lint/UnusedMethodArgument
         nil
       end

@@ -16,6 +16,10 @@ module FaceMatch
         @connection = connection
       end
 
+      def capture_kind
+        'azure_face_liveness'
+      end
+
       def begin_capture(reference: nil)
         response = connection.post(SESSIONS_PATH) do |request|
           request.body = {

@@ -25,14 +25,18 @@ module Idv
       return refuse(:chip_read_missing) if reference.blank?
 
       capture = adapter.begin_capture(reference:)
+      return refuse(:selfie_unavailable) if capture.nil? && vendor_capture?
+
+      valid_for = capture&.delete('expires_in') || AppAttestation::RequestVerifier::CHALLENGE_TTL
+      if capture
+        PassportChip::LivenessSession.keep(
+          document_capture_session.uuid, capture['session_id'], expires_in: valid_for
+        )
+      end
       nonce = issue_nonce(NONCE_SESSION_KEY)
       analytics.idv_passport_chip_selfie_requested(capture: capture&.dig('kind'))
 
-      render json: {
-        nonce:,
-        expires_in: AppAttestation::RequestVerifier::CHALLENGE_TTL.to_i,
-        capture:,
-      }.compact
+      render json: { nonce:, expires_in: valid_for.to_i, capture: }.compact
     end
 
     def create
@@ -70,12 +74,32 @@ module Idv
       return :nonce if !consume_nonce(NONCE_SESSION_KEY)
       return :chip_read_missing if reference.blank?
       return :selfie_malformed if probe.bytesize > MAX_IMAGE_BYTES
+      return :selfie_malformed if vendor_capture? && !vendor_capture_named?
       nil
     end
 
     def compare
       rate_limiter.increment!
-      adapter.compare(reference:, probe:, capture: params.dig(:selfie, :capture).presence)
+      adapter.compare(reference:, probe:, capture: liveness_session)
+    end
+
+    # The session the server opened, never one the app names. It is taken
+    # once, so a result cannot be judged twice.
+    def liveness_session
+      return nil if !vendor_capture?
+      PassportChip::LivenessSession.take(document_capture_session.uuid)
+    end
+
+    def vendor_capture?
+      adapter.capture_kind.present?
+    end
+
+    # With a vendor capture the app sends no picture, and what it says about
+    # the session has to agree with what the server holds.
+    def vendor_capture_named?
+      liveness = params.dig(:selfie, :liveness)
+      return false if !liveness.respond_to?(:[]) || params.dig(:selfie, :image).present?
+      liveness[:provider].to_s == adapter.capture_kind
     end
 
     def record(result)

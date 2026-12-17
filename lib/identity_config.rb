@@ -214,6 +214,8 @@ module IdentityConfig
     config.add(:encrypted_document_storage_s3_bucket, type: :string)
     config.add(:event_disavowal_expiration_hours, type: :integer)
     config.add(:face_match_adapter, type: :string)
+    config.add(:face_match_aws_client_role_arn, type: :string)
+    config.add(:face_match_aws_region, type: :string)
     config.add(:face_match_liveness_required, type: :boolean)
     config.add(:face_match_liveness_threshold, type: :float)
     config.add(:face_match_self_hosted_key, type: :string)

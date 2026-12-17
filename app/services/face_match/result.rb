@@ -7,6 +7,7 @@ module FaceMatch
   # when the capture was too poor to compare, for example with no face found.
   Result = Struct.new(
     :match, :live, :score, :threshold, :vendor, :model, :version, :error, :usable,
+    :liveness_score,
     keyword_init: true
   ) do
     # The decision: the faces match, and the capture was judged live unless
@@ -21,12 +22,16 @@ module FaceMatch
       return nil if passed?(liveness_required:)
       return :selfie_quality if usable == false
       return :selfie_unavailable if error.present?
+      return :selfie_not_live if live == false
       return :selfie_no_match if match != true
-      live == false ? :selfie_not_live : :selfie_liveness_unavailable
+      :selfie_liveness_unavailable
     end
 
     def to_log
-      to_h.slice(:match, :live, :score, :threshold, :vendor, :model, :version, :error, :usable)
+      to_h.slice(
+        :match, :live, :score, :threshold, :vendor, :model, :version, :error, :usable,
+        :liveness_score
+      )
     end
   end
 end

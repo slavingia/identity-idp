@@ -198,6 +198,8 @@ enable_test_routes: true
 encrypted_document_storage_s3_bucket: 'test-bucket'
 event_disavowal_expiration_hours: 240
 face_match_adapter: none
+face_match_aws_client_role_arn: ''
+face_match_aws_region: ''
 face_match_liveness_required: true
 face_match_liveness_threshold: 90
 face_match_self_hosted_key: ''

@@ -13,7 +13,9 @@ RSpec.describe Idv::PassportChipSelfiesController do
   let(:portrait) { PassportChip::Portrait.new(image: "\xFF\xD8\xFFchip".b, format: 'jpeg') }
   let(:comparison) { FaceMatch::Result.new(match: true, live: true, score: 0.98, vendor: 'spec') }
   let(:adapter) do
-    instance_double(FaceMatch::Adapters::Refusing, begin_capture: nil, compare: comparison)
+    instance_double(
+      FaceMatch::Adapters::Refusing, capture_kind: nil, begin_capture: nil, compare: comparison,
+    )
   end
 
   before do
@@ -48,16 +50,82 @@ RSpec.describe Idv::PassportChipSelfiesController do
       expect(session[AppAttestationConcern::CHALLENGE_SESSION_KEY]['value']).to eq(body['nonce'])
     end
 
-    it 'passes on what the comparison service asks the app to run' do
-      allow(adapter).to receive(:begin_capture)
-        .with(reference: portrait.image)
-        .and_return('kind' => 'aws_face_liveness', 'session_id' => 'session-1')
+    context 'when the comparison service runs its own live capture' do
+      let(:offered) do
+        {
+          'kind' => 'aws_face_liveness',
+          'session_id' => 'session-1',
+          'region' => 'us-east-1',
+          'expires_in' => 180,
+          'credentials' => { 'access_key_id' => 'stub' },
+        }
+      end
 
-      get :show, params: { 'document-capture-session' => uuid }
+      before do
+        allow(adapter).to receive(:capture_kind).and_return('aws_face_liveness')
+        allow(adapter).to receive(:begin_capture).with(reference: portrait.image)
+          .and_return(offered)
+      end
 
-      expect(JSON.parse(response.body)['capture']).to eq(
-        'kind' => 'aws_face_liveness', 'session_id' => 'session-1',
-      )
+      it 'passes the session on, keeps it, and shortens the nonce to the session' do
+        get :show, params: { 'document-capture-session' => uuid }
+
+        body = JSON.parse(response.body)
+        expect(body['capture']).to eq(offered.except('expires_in'))
+        expect(body['expires_in']).to eq(180)
+        expect(PassportChip::LivenessSession.take(uuid)).to eq('session-1')
+      end
+
+      it 'says the check is unavailable when no session could be made' do
+        allow(adapter).to receive(:begin_capture).and_return(nil)
+
+        get :show, params: { 'document-capture-session' => uuid }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(JSON.parse(response.body)['error']).to eq('selfie_unavailable')
+      end
+
+      context 'when the app posts after the capture' do
+        let(:attested) { true }
+        let(:selfie) { { liveness: { provider: 'aws_face_liveness', session_id: 'other' } } }
+
+        def submit
+          get :show, params: { 'document-capture-session' => uuid }
+          nonce = JSON.parse(response.body)['nonce']
+          post :create, params: { document_capture_session_uuid: uuid, nonce:, selfie: },
+                        as: :json
+        end
+
+        it 'judges the session the server made, whatever the app names, and only once' do
+          submit
+
+          expect(adapter).to have_received(:compare)
+            .with(reference: portrait.image, probe: '', capture: 'session-1')
+          expect(JSON.parse(response.body)).to eq('verified' => true)
+          expect(PassportChip::LivenessSession.take(uuid)).to be_nil
+        end
+
+        context 'with a picture, or without naming the capture' do
+          [
+            { image: 'cGljdHVyZQ==', liveness: { provider: 'aws_face_liveness' } },
+            { liveness: { provider: 'head-turn-v1' } },
+            {},
+          ].each do |sent|
+            it "refuses #{sent.keys.inspect}" do
+              allow(adapter).to receive(:compare)
+              get :show, params: { 'document-capture-session' => uuid }
+              nonce = JSON.parse(response.body)['nonce']
+
+              post :create,
+                   params: { document_capture_session_uuid: uuid, nonce:, selfie: sent },
+                   as: :json
+
+              expect(JSON.parse(response.body)['error']).to eq('selfie_malformed')
+              expect(adapter).not_to have_received(:compare)
+            end
+          end
+        end
+      end
     end
 
     it 'is refused when no chip photo is held for the session' do
