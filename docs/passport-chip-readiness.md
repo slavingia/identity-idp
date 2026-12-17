@@ -29,9 +29,11 @@ If U.S. books in circulation do offer no copy check, then for the passports most
 As built after this audit:
 
 - What the chip offers is taken from the signed security object, not from the app. Data group 15 in the signed list means Active Authentication; Chip Authentication keys in the signed data group 14 mean Chip Authentication.
+- The server judges Active Authentication itself and ignores what the app says about it, so a phone that cannot check a chip's kind of key does not cause a refusal.
+- Chip Authentication, and PACE with Chip Authentication Mapping, cannot be repeated by the server. For both it takes the attested app's word. The mapping is weaker still in one respect: a chip that uses it need not say so in any file the country signed (its key is in EF.CardSecurity), so the server learns of that check only from the app. It is recorded as its own `copy_check` value, `chip_authentication_mapping`, so that reads resting on it can be counted.
 - A chip that offers a check and does not pass it is always refused.
 - A chip that offers none is refused as `copy_check_unavailable` unless `passport_chip_without_copy_check_accepted` is true. It defaults to false, so **with defaults a U.S. passport like the one read would be refused.** Turning it on is the policy decision above and should not be made by an engineer.
-- Every read records which case it was (`copy_check`: `active_authentication`, `chip_authentication`, both, or `none`), so the share of reads with no copy check can be measured before deciding.
+- Every read records which case it was (`copy_check`: `active_authentication`, `chip_authentication`, `chip_authentication_mapping`, several joined by `+`, or `none`), so the share of reads with no copy check can be measured before deciding.
 
 ## Summary
 
@@ -52,7 +54,7 @@ The server can verify the document security object of the two public specimen ch
 | The signer's certificate is the one the signer information names | Done, verified by spec. A security object whose signer names a certificate that is not included is refused | Here |
 | Digest named in the signed attributes agrees with the signer information; exactly one signer | Done, verified by spec | Here |
 | Active Authentication: RSA (ISO/IEC 9796-2 scheme 1, SHA-1 to SHA-512 trailers) and ECDSA plain signatures | Done, untested on real inputs. No real chip has signed a challenge for this code | Passport and phone |
-| Chip Authentication and PACE with Chip Authentication Mapping | Not verified by the server. They are settled between the phone and the chip, and the server takes the attested app's word in `device.clone_checks` | Team: accept that trust, or design a transcript the server can check |
+| Chip Authentication and PACE with Chip Authentication Mapping | Not verified by the server. They are settled between the phone and the chip, and the server takes the attested app's word in `device.clone_checks`, whose entry names are fixed in one place, `PassportChip::CopyChecks::METHODS`: `Active Authentication` (ignored; the server checks the signature), `Chip Authentication` and `Chip Authentication mapping`. The policy is verified by spec in plain Ruby | Team: accept that trust, or design a transcript the server can check |
 | A chip whose security object lists data group 15 or 14 but whose read leaves it out | Done, verified by spec: refused as `data_group_missing`. Before this audit the signature check was skipped whenever the app left data group 15 out | Here |
 
 ### What U.S. passports support
@@ -101,7 +103,7 @@ Nothing below is confirmed by the State Department, the Government Publishing Of
 | Bound to the chip | Only when the chip has Active Authentication: the challenge it signs is derived from the nonce. Otherwise nothing ties the chip's files to this request, which is the clone question above | Team |
 | Bound to the signed-in person | Indirect. The capture session belongs to the person who started it in the browser, and whoever holds the link can complete it, as with the existing phone hand-off. `passport_chip_account_hint_enabled` shows the app a masked email so a person sent a link by someone else can notice | Team: is the hint enough, and should it default to on |
 | Where the nonce lives | In the Rails session, so the app must keep the session cookie between the `GET` and the `POST`. A server-side store keyed by capture session would remove that dependence | Here, later |
-| A forwarded or re-opened link | Done; specs written, not yet run under Rails. The first client to ask for a nonce claims the capture session: a random token is stored beside the rate limits (Redis, `SET NX`, for the capture session's lifetime) and named in that client's session cookie. A `GET` from any other client answers 409 `{"error":"claimed"}`, and a `POST` must come from the claiming client. A person whose app loses its cookies starts again from the browser, which makes a new capture session | Here |
+| A forwarded or re-opened link | Done; specs written, not yet run under Rails. The first client to ask for a nonce claims the capture session: a random token is stored beside the rate limits (Redis, `SET NX`, for the capture session's lifetime) and named in that client's session cookie. A `GET` from any other client answers 409 `{"error":"claimed"}`, and a `POST` must come from the claiming client. A client keeps a claim for each capture session it claimed, so claiming a second does not lock it out of the first. A person whose app loses its cookies starts again from the browser, which makes a new capture session | Here |
 | Binding the claim to the attested app key instead of a cookie | Not done. The nonce `GET` carries no attestation today (the attestation's challenge is the nonce it returns). It would need a second challenge | Here, later |
 | A capture session that is cancelled, expired or replaced | Refused with 404 or 410. Done, verified by spec | Here |
 
