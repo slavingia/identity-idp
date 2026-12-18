@@ -540,6 +540,14 @@ s3_reports_enabled: false
 saml_endpoint_configs: '[]'
 saml_secret_rotation_enabled: false
 scrypt_cost: 10000$8$1$
+sealed_facts_attempt_window_in_minutes: 1440
+sealed_facts_enabled: false
+sealed_facts_lifetime_days: 30
+sealed_facts_max_attempts: 4
+sealed_facts_max_seals_per_request: 16
+sealed_facts_require_app_attestation: true
+sealed_facts_sealers: '{}'
+sealed_facts_signing_key: ''
 second_mfa_reminder_account_age_in_days: 30
 second_mfa_reminder_sign_in_count: 10
 secret_key_base:
