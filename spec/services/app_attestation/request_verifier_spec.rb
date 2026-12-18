@@ -51,6 +51,35 @@ RSpec.describe AppAttestation::RequestVerifier do
       .and_return([attestation_root.last])
   end
 
+  context 'when the request may come from named apps only' do
+    subject(:result) do
+      described_class.new(header:, challenge:, method:, path:, body:, apps:).call
+    end
+
+    let(:apps) { { 'ios_app_ids' => [app_id], 'android_apps' => [] } }
+
+    it 'verifies a key one of those apps holds' do
+      expect(result.to_h).to eq(success: true, platform: 'ios', enrolled: true, error: nil)
+    end
+
+    context 'when the app is configured but is not one of them' do
+      let(:apps) { { 'ios_app_ids' => ['ABCDE12345.gov.example.other'], 'android_apps' => [] } }
+
+      it 'refuses to enroll the key' do
+        expect(result.to_h).to include(success: false, error: :app_id)
+        expect(AppAttestationKey.count).to eq(0)
+      end
+
+      it 'refuses a key the app enrolled before, and leaves its counter alone' do
+        described_class.new(header:, challenge:, method:, path:, body:).call
+        stored = AppAttestationKey.find_by(platform: 'ios', key_id:)
+
+        expect(result.to_h).to include(success: false, error: :app_id)
+        expect(stored.reload.sign_count).to eq(1)
+      end
+    end
+  end
+
   context 'without a header' do
     let(:header) { nil }
 
