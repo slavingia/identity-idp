@@ -7,6 +7,7 @@ module Idv
     include IdvStepConcern
     include StepIndicatorConcern
     include Idv::PassportChipLeaveConcern
+    include Idv::DigitalIdLeaveConcern
 
     before_action -> do
       confirm_not_rate_limited(check_last_submission: true)
@@ -46,6 +47,7 @@ module Idv
       handle_document_verification_success
       idv_session.redo_document_capture = nil
       finish_passport_chip_hand_off
+      finish_digital_id_hand_off
 
       redirect_to idv_ssn_url
     end
@@ -77,7 +79,11 @@ module Idv
     # native app. This page says a message was sent to a phone, which is not
     # so for a person who was handed to the app, so they are shown that page.
     def confirm_a_link_was_sent
-      redirect_to idv_passport_chip_url if passport_chip_hand_off_pending?
+      if passport_chip_hand_off_pending?
+        redirect_to idv_passport_chip_url
+      elsif digital_id_hand_off_pending?
+        redirect_to idv_digital_id_url
+      end
     end
 
     def analytics_arguments

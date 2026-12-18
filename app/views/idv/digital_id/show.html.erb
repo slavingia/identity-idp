@@ -1,0 +1,79 @@
+<% content_for(:pre_flash_content) do %>
+  <%= render StepIndicatorComponent.new(
+        steps: Idv::StepIndicatorConcern::STEP_INDICATOR_STEPS,
+        current_step: :verify_id,
+        locale_scope: 'idv',
+        class: 'margin-x-neg-2 margin-top-neg-4 tablet:margin-x-neg-6 tablet:margin-top-neg-4',
+      ) %>
+<% end %>
+
+<% self.title = t('doc_auth.digital_id.heading') %>
+
+<%= render PageHeadingComponent.new.with_content(t('doc_auth.digital_id.heading')) %>
+
+<p><%= t('doc_auth.digital_id.info') %></p>
+
+<% if @web_formats.present? %>
+  <div class="js-digital-id display-none" data-request-url="<%= idv_digital_id_request_path %>" data-submit-url="<%= idv_digital_id_path %>">
+    <button type="button" class="usa-button usa-button--big usa-button--wide js-digital-id-button">
+      <%= t('doc_auth.digital_id.button') %>
+    </button>
+    <%= render AlertComponent.new(type: :error, class: 'margin-top-2 display-none js-digital-id-error') do %>
+      <%= t('doc_auth.digital_id.failed') %>
+    <% end %>
+  </div>
+<% end %>
+
+<% if @app_link.present? %>
+  <h2 class="margin-top-4"><%= t('doc_auth.digital_id.app_heading', app_name: APP_NAME) %></h2>
+  <p class="display-none tablet:display-block"><%= t('doc_auth.passport_chip.scan') %></p>
+  <%= image_tag @qr_code, width: 240, height: 240, alt: t('doc_auth.passport_chip.qr_alt', app_name: APP_NAME), class: 'display-none tablet:display-block' %>
+  <p class="margin-top-2 tablet:display-none">
+    <%= link_to t('doc_auth.passport_chip.app_link', app_name: APP_NAME), @app_link, class: 'usa-button usa-button--outline usa-button--wide' %>
+  </p>
+  <%= render 'idv/passport_chip/store_links' %>
+  <%= render AlertComponent.new(type: :info, class: 'margin-top-4') do %>
+    <% if FeatureManagement.doc_capture_polling_enabled? %>
+      <%= t('doc_auth.digital_id.waiting_polling') %>
+    <% else %>
+      <%= t('doc_auth.digital_id.waiting_no_polling') %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if @web_formats.blank? && @app_link.blank? %>
+  <%= render AlertComponent.new(type: :info, class: 'margin-top-4') do %>
+    <%= t('doc_auth.digital_id.unavailable') %>
+  <% end %>
+<% end %>
+
+<% if @app_link.present? || @web_formats.present? %>
+  <div class="margin-top-4 <%= 'display-none' if @app_link.blank? %>">
+    <%= button_to(
+          idv_link_sent_url,
+          method: :put,
+          class: 'usa-button usa-button--outline usa-button--wide',
+          form_class: 'link-sent-continue-button-form js-digital-id-continue',
+        ) { t('forms.buttons.continue') } %>
+  </div>
+<% end %>
+
+<div class="margin-top-4">
+  <%= button_to(
+        idv_digital_id_path,
+        method: :delete,
+        class: 'usa-button usa-button--unstyled link-sent-back-link',
+      ) { t('doc_auth.passport_chip.other_ways') } %>
+</div>
+
+<% if @web_formats.present? %>
+  <%= javascript_packs_tag_once 'digital-id' %>
+<% end %>
+<% if @app_link.present? && FeatureManagement.doc_capture_polling_enabled? %>
+  <%= content_tag 'script', '', data: {
+        status_endpoint: idv_link_sent_poll_url,
+      } %>
+  <%= javascript_packs_tag_once 'doc-capture-polling' %>
+<% end %>
+
+<%= render 'idv/doc_auth/cancel', step: 'digital_id' %>

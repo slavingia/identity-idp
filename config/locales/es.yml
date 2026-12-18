@@ -568,6 +568,17 @@ doc_auth.buttons.take_or_upload_picture_html: '<lg-take-photo>Tomar la foto</lg-
 doc_auth.buttons.take_picture: Tomar la foto
 doc_auth.buttons.take_picture_retry: Volver a tomar la foto
 doc_auth.buttons.upload_picture: Cargar la foto
+doc_auth.digital_id.app_heading: O use la aplicación de %{app_name} en su teléfono
+doc_auth.digital_id.button: Usar una identificación de su billetera digital
+doc_auth.digital_id.choose_link: Usar una identificación de la billetera digital de su teléfono
+doc_auth.digital_id.failed: No pudimos verificar una identificación de su billetera. Vuelva a intentarlo o use otra forma de verificar su identificación.
+doc_auth.digital_id.get_app_heading: Obtenga la aplicación de %{app_name} para usar una identificación de su billetera digital
+doc_auth.digital_id.get_app_info: La aplicación solicita su identificación a la billetera de su teléfono y envía el resultado al navegador donde usted comenzó. Instale la aplicación y vuelva a abrir este enlace.
+doc_auth.digital_id.heading: Verifique con una identificación de su billetera digital
+doc_auth.digital_id.info: Si agregó una identificación a la billetera de su teléfono, puede compartirla en lugar de tomar fotos de su identificación. Su teléfono le pide permiso y le muestra lo que se compartirá.
+doc_auth.digital_id.unavailable: Esta opción no está disponible en este momento.
+doc_auth.digital_id.waiting_no_polling: Cuando la aplicación haya terminado, haga clic en “Continuar” para terminar la verificación de su identidad.
+doc_auth.digital_id.waiting_polling: El siguiente paso se cargará automáticamente después de que comparta su identificación en la aplicación.
 doc_auth.errors.alerts.address_check: No pudimos leer la dirección en su identificación. Intente tomar nuevas fotos.
 doc_auth.errors.alerts.barcode_content_check: No pudimos leer el código de barras en el reverso de su identificación. Puede ser debido a un problema con el código de barras, o bien el código de barras es de un tipo nuevo que aún no reconocemos. Use otra identificación que tenga.
 doc_auth.errors.alerts.barcode_read_check: No pudimos leer el código de barras en el reverso de su identificación. Intente tomar una nueva foto.
@@ -817,6 +828,7 @@ doc_auth.passport_chip.scan: Escanee este código con la cámara de su teléfono
 doc_auth.passport_chip.suggestion.button: Escanee su chip en la aplicación
 doc_auth.passport_chip.suggestion.heading: ¿Tiene un pasaporte estadounidense?
 doc_auth.passport_chip.suggestion.info: La aplicación de %{app_name} permite escanear el chip del pasaporte, y pronto ofrecerá más.
+doc_auth.passport_chip.suggestion.info_with_wallet: La aplicación de %{app_name} permite escanear el chip del pasaporte y usar la identificación digital de Apple Wallet, y pronto ofrecerá más.
 doc_auth.passport_chip.waiting_hybrid: Cuando la aplicación haya leído su pasaporte, vuelva a esta página y pulse Continuar. Luego regrese a su computadora para terminar de verificar su identidad.
 doc_auth.passport_chip.waiting_no_polling: Cuando la aplicación haya terminado, haga clic en “Continuar” para terminar la verificación de su identidad.
 doc_auth.passport_chip.waiting_polling: El siguiente paso se cargará automáticamente después de que la aplicación haya leído su pasaporte.

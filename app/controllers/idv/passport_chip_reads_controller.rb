@@ -40,19 +40,15 @@ module Idv
         app: { available: true, minimum_version: minimum_app_version }.compact,
         portrait: IdentityConfig.store.passport_chip_portrait_requested.presence,
         account: account_hint,
-        digital_id: digital_id_formats.index_with { true }.presence,
       }.compact
     end
 
     def create
-      return create_from_digital_id if params[:digital_id].present? && params[:sod].blank?
-
       failure = request_failure
       result = failure ? nil : verified_read
       failure ||= result.error
       rate_limiter.increment! if result
       store_result(result) if result
-      record_digital_id(digital_id_failure(result.mrz)) if result&.success? && digital_id_sent?
 
       analytics.idv_passport_chip_read_submitted(
         success: failure.nil?,
@@ -71,19 +67,6 @@ module Idv
         render json: { verified: false, error: failure }, status: :unprocessable_content
       else
         render json: { verified: true, next: next_step }.compact
-      end
-    end
-
-    # A digital ID sent on its own, after a chip read was accepted for the same
-    # capture session, as another way to tie the person to the passport.
-    def create_from_digital_id
-      failure = request_failure(clone_checks: false) || digital_id_failure(stored_mrz)
-      record_digital_id(failure)
-
-      if failure
-        render json: { verified: false, error: failure }, status: :unprocessable_content
-      else
-        render json: { verified: true }
       end
     end
 
@@ -120,15 +103,11 @@ module Idv
       )
     end
 
-    def request_failure(clone_checks: true)
+    def request_failure
       return :attestation if !app_attested?
       return :nonce if !nonce_matches?
-      return :portrait_missing if clone_checks && portrait_missing?
+      return :portrait_missing if portrait_missing?
       nil
-    end
-
-    def digital_id_formats
-      PassportChip::DigitalIdVerifier.accepted_formats
     end
 
     def portrait_missing?
@@ -206,52 +185,6 @@ module Idv
         attempt: rate_limiter.attempts,
         mrz_response: result.success? ? issuing_source_response(result.mrz) : nil,
       )
-    end
-
-    def digital_id_sent?
-      params[:digital_id].respond_to?(:permit)
-    end
-
-    # A digital ID is only recorded. It does not stand in for the selfie.
-    def record_digital_id(failure)
-      analytics.idv_passport_chip_digital_id_submitted(
-        success: failure.nil?,
-        error: failure,
-        format: params.dig(:digital_id, :format).to_s.presence,
-      )
-    end
-
-    def stored_mrz
-      stored = document_capture_session.load_result
-      text = stored.pii_from_doc.to_h[:mrz] if stored&.success?
-      PassportChip::Mrz.from_text(text) if text.present?
-    end
-
-    def digital_id_failure(mrz)
-      return :digital_id_unsupported if !IdentityConfig.store.passport_chip_digital_id_enabled
-      return :digital_id_format if !digital_id_sent?
-
-      digital_id = params.require(:digital_id).permit(:format, :response)
-      format = digital_id[:format].to_s
-      verifier_class = PassportChip::DigitalIdVerifier.for(format)
-      return :digital_id_format if verifier_class.nil?
-
-      presentation = verifier_class.new(
-        response: digital_id[:response].to_s,
-        nonce: params[:nonce].to_s,
-        trusted_issuers: PassportChip::DigitalIdVerifier.trusted_issuers(format),
-      ).call
-      return presentation.error if !presentation.success?
-      return :chip_read_missing if mrz.nil?
-
-      matches = PassportChip::DigitalIdMatch.new(
-        elements: presentation.elements,
-        mrz:,
-        names: PassportChip::DigitalIdVerifier.element_names(
-          format:, doc_type: presentation.doc_type,
-        ),
-      ).match?
-      matches ? nil : :digital_id_mismatch
     end
 
     def pii_from_chip(mrz)

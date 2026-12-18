@@ -209,22 +209,6 @@ RSpec.describe 'native app contract' do
       expect(response).to have_http_status(:not_found)
     end
 
-    it 'says when it wants the chip photo and which wallet presentations it can check' do
-      allow(IdentityConfig.store).to receive(:passport_chip_portrait_requested).and_return(true)
-      allow(IdentityConfig.store).to receive(:passport_chip_digital_id_enabled).and_return(true)
-      allow(IdentityConfig.store).to receive(:passport_chip_digital_id_trusted_issuers)
-        .and_return('apple_identity_document' => ['-----BEGIN CERTIFICATE-----'])
-
-      get '/api/verify/passport_chip',
-          params: { 'document-capture-session' => document_capture_session.uuid },
-          headers: app_headers
-
-      expect(response.parsed_body).to include(
-        'portrait' => true,
-        'digital_id' => { 'apple_identity_document' => true },
-      )
-    end
-
     it 'refuses a read that carries no app attestation, without a CSRF token' do
       get '/api/verify/passport_chip',
           params: { 'document-capture-session' => document_capture_session.uuid },
@@ -239,6 +223,45 @@ RSpec.describe 'native app contract' do
 
     it 'shows where to get the app when the link is opened in a browser' do
       get idv_passport_chip_path('document-capture-session' => document_capture_session.uuid)
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
+  describe 'presenting an ID from a wallet for a capture session started in the browser' do
+    let(:document_capture_session) do
+      DocumentCaptureSession.create!(user: create(:user), requested_at: Time.zone.now)
+    end
+
+    before do
+      allow(IdentityConfig.store).to receive(:digital_id_in_app_enabled).and_return(true)
+      allow(IdentityConfig.store).to receive(:native_app_attestation_enabled).and_return(true)
+    end
+
+    it 'issues a nonce and says which formats it can check, none by default' do
+      get '/api/verify/digital_id',
+          params: { 'document-capture-session' => document_capture_session.uuid },
+          headers: app_headers
+
+      expect(response.parsed_body.keys).to contain_exactly('nonce', 'expires_in', 'digital_id')
+      expect(response.parsed_body['digital_id']).to eq({})
+    end
+
+    it 'refuses a presentation that carries no app attestation, without a CSRF token' do
+      post '/api/verify/digital_id',
+           params: {
+             document_capture_session_uuid: document_capture_session.uuid,
+             nonce: 'nonce',
+             digital_id: { format: 'apple_identity_document', response: 'AA==' },
+           },
+           as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('verified' => false, 'error' => 'attestation')
+    end
+
+    it 'shows where to get the app when the link is opened in a browser' do
+      get idv_digital_id_path('document-capture-session' => document_capture_session.uuid)
 
       expect(response).to have_http_status(:ok)
     end

@@ -23,7 +23,8 @@ module Idv
       selfie_check_performed:,
       proofing_components:,
       deactivation_reason: nil,
-      proofing_agent_requested: false
+      proofing_agent_requested: false,
+      digital_id_facial_match: false
     )
       profile = Profile.new(user:, active: false, deactivation_reason:)
       profile.initiating_service_provider = initiating_service_provider
@@ -37,6 +38,7 @@ module Idv
         selfie_check_performed:,
         document_type_received: proofing_components[:document_type_received],
         proofing_agent_requested:,
+        digital_id_facial_match:,
       )
 
       profile.save!
@@ -54,7 +56,8 @@ module Idv
       in_person_verification_needed:,
       selfie_check_performed:,
       document_type_received:,
-      proofing_agent_requested:
+      proofing_agent_requested:,
+      digital_id_facial_match: false
     )
       if in_person_verification_needed
         if IdentityConfig.store.in_person_proofing_enforce_tmx &&
@@ -63,7 +66,8 @@ module Idv
         else
           :legacy_in_person
         end
-      elsif Idp::Constants::DocumentTypes::DIGITAL_ID_TYPES.include?(document_type_received)
+      elsif Idp::Constants::DocumentTypes::DIGITAL_ID_TYPES.include?(document_type_received) ||
+            digital_id_facial_match
         :unsupervised_with_digital_id
       elsif selfie_check_performed
         :unsupervised_with_selfie

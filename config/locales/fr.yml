@@ -557,6 +557,17 @@ doc_auth.buttons.take_or_upload_picture_html: '<lg-take-photo>Prendre une photo<
 doc_auth.buttons.take_picture: Prendre une photo
 doc_auth.buttons.take_picture_retry: Reprendre la photo
 doc_auth.buttons.upload_picture: Télécharger une photo
+doc_auth.digital_id.app_heading: Ou utilisez l’application %{app_name} sur votre téléphone
+doc_auth.digital_id.button: Utiliser une pièce d’identité de votre portefeuille numérique
+doc_auth.digital_id.choose_link: Utiliser une pièce d’identité du portefeuille numérique de votre téléphone
+doc_auth.digital_id.failed: Nous n’avons pas pu vérifier une pièce d’identité de votre portefeuille. Réessayez ou utilisez une autre façon de vérifier votre identité.
+doc_auth.digital_id.get_app_heading: Obtenez l’application %{app_name} pour utiliser une pièce d’identité de votre portefeuille numérique
+doc_auth.digital_id.get_app_info: L’application demande votre pièce d’identité au portefeuille de votre téléphone et renvoie le résultat au navigateur où vous avez commencé. Installez l’application, puis ouvrez à nouveau ce lien.
+doc_auth.digital_id.heading: Vérifier avec une pièce d’identité de votre portefeuille numérique
+doc_auth.digital_id.info: Si vous avez ajouté une pièce d’identité au portefeuille de votre téléphone, vous pouvez la partager au lieu de prendre des photos de votre pièce d’identité. Votre téléphone vous demande votre autorisation et indique ce qui sera partagé.
+doc_auth.digital_id.unavailable: Cette option n’est pas disponible pour le moment.
+doc_auth.digital_id.waiting_no_polling: Quand l’application aura terminé, cliquez sur « Suite » ici pour terminer la vérification de votre identité.
+doc_auth.digital_id.waiting_polling: L’étape suivante se chargera automatiquement une fois que vous aurez partagé votre pièce d’identité dans l’application.
 doc_auth.errors.alerts.address_check: Nous n’avons pas pu lire l’adresse sur votre pièce d’identité. Essayez de prendre de nouvelles photos.
 doc_auth.errors.alerts.barcode_content_check: Nous n’avons pas pu lire le code-barres au verso de votre pièce d’identité. Cela pourrait être dû à un problème avec le code-barres, ou le code-barres est d’un type nouveau que nous ne reconnaissons pas encore. Utilisez une autre pièce d’identité si vous en avez une.
 doc_auth.errors.alerts.barcode_read_check: Nous n’avons pas pu lire le code-barres au verso de votre pièce d’identité. Essayez de prendre une nouvelle photo.
@@ -806,6 +817,7 @@ doc_auth.passport_chip.scan: Scannez ce code avec l’appareil photo de votre t�
 doc_auth.passport_chip.suggestion.button: Scannez sa puce dans l’application
 doc_auth.passport_chip.suggestion.heading: Vous avez un passeport américain ?
 doc_auth.passport_chip.suggestion.info: L’application %{app_name} permet de scanner la puce du passeport, et d’autres options arrivent bientôt.
+doc_auth.passport_chip.suggestion.info_with_wallet: L’application %{app_name} permet de scanner la puce du passeport et d’utiliser l’identité numérique d’Apple Wallet, et d’autres options arrivent bientôt.
 doc_auth.passport_chip.waiting_hybrid: Lorsque l’application a lu votre passeport, revenez sur cette page et appuyez sur Continuer. Retournez ensuite sur votre ordinateur pour terminer la vérification de votre identité.
 doc_auth.passport_chip.waiting_no_polling: Quand l’application aura terminé, cliquez sur « Suite » ici pour terminer la vérification de votre identité.
 doc_auth.passport_chip.waiting_polling: L’étape suivante se chargera automatiquement une fois que l’application aura lu votre passeport.

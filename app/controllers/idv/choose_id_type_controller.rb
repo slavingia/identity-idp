@@ -9,8 +9,10 @@ module Idv
     include Idv::ChooseIdTypeConcern
     include Idv::PassportChipOfferConcern
     include Idv::PassportChipLeaveConcern
+    include Idv::DigitalIdLeaveConcern
 
     before_action :leave_pending_passport_chip_hand_off
+    before_action :leave_pending_digital_id_hand_off
     before_action :confirm_step_allowed
 
     def show
@@ -23,7 +25,7 @@ module Idv
                presenter: Idv::ChooseIdTypePresenter.new,
                form_submit_url: idv_choose_id_type_path,
                show_verify_in_person: in_person_opt_in_available?,
-             ).merge(passport_chip_url:, passport_chip_suggestion_url:),
+             ).merge(passport_chip_url:, passport_chip_suggestion_url:, digital_id_url:),
              layout: true
     end
 
@@ -80,6 +82,11 @@ module Idv
     end
 
     private
+
+    def digital_id_url
+      return if !DigitalId::Config.offered?
+      idv_digital_id_path
+    end
 
     def passport_chip_url
       return if disable_passports? || !passport_chip_offer.desktop_link?
