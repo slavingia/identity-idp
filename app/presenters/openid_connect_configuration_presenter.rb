@@ -7,6 +7,8 @@ class OpenidConnectConfigurationPresenter
     {
       acr_values_supported: Saml::Idp::Constants::VALID_AUTHN_CONTEXTS,
       claims_supported: claims_supported,
+      # RFC 8414: a server that leaves this out is taken not to support PKCE
+      code_challenge_methods_supported: %w[S256],
       grant_types_supported: %w[authorization_code],
       response_types_supported: %w[code],
       scopes_supported: OpenidConnectAttributeScoper::VALID_SCOPES,
