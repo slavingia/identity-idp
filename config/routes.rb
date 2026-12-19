@@ -16,6 +16,9 @@ Rails.application.routes.draw do
        as: :api_openid_connect_document_image,
        constraints: { image_type: /(?:front|back|passport|selfie)/ }
   post '/api/risc/security_events' => 'risc/security_events#create'
+  post '/api/sealed_facts/challenge' => 'api/sealed_facts/challenges#create'
+  get '/api/sealed_facts/keys' => 'api/sealed_facts/keys#index'
+  post '/api/sealed_facts/seals' => 'api/sealed_facts/seals#create'
 
   post '/api/usps_locations' => 'idv/in_person/public/usps_locations#index'
   match '/api/usps_locations' => 'idv/in_person/public/usps_locations#options', via: :options

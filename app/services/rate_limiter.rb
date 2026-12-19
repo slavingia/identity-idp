@@ -305,6 +305,10 @@ class RateLimiter
         attempt_window_max:
           IdentityConfig.store.backup_code_user_id_per_ip_attempt_window_max_minutes,
       },
+      sealed_facts: {
+        max_attempts: IdentityConfig.store.sealed_facts_max_attempts,
+        attempt_window: IdentityConfig.store.sealed_facts_attempt_window_in_minutes,
+      },
     }.with_indifferent_access
   end
 

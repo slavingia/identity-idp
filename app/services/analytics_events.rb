@@ -8989,6 +8989,35 @@ module AnalyticsEvents
     )
   end
 
+  # An agency's app asked for seals to be signed, or was refused. A seal hides a figure
+  # that is never sent here, so there is no figure and no seal in this event.
+  # @param [Boolean] success Whether seals were signed
+  # @param [String] client_id Service Provider issuer of the app that asked
+  # @param [String, nil] fact Name of the sealed fact, such as "agi"
+  # @param [Integer, nil] year The tax year the app named
+  # @param [Integer, nil] count How many seals were signed
+  # @param [Symbol, nil] error Why the request was refused
+  def sealed_facts_seals_signed(
+    success:,
+    client_id:,
+    fact: nil,
+    year: nil,
+    count: nil,
+    error: nil,
+    **extra
+  )
+    track_event(
+      :sealed_facts_seals_signed,
+      success:,
+      client_id:,
+      fact:,
+      year:,
+      count:,
+      error:,
+      **extra,
+    )
+  end
+
   # User dismissed the second MFA reminder page
   # @param [Boolean] opted_to_add Whether the user chose to add a method
   def second_mfa_reminder_dismissed(opted_to_add:, **extra)

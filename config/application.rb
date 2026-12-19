@@ -156,6 +156,12 @@ module Identity
         resource '/api/openid_connect/userinfo', headers: :any, methods: [:get]
       end
 
+      # Public keys, read by a checker's page from wherever it is served.
+      allow do
+        origins '*'
+        resource '/api/sealed_facts/keys', headers: :any, methods: [:get]
+      end
+
       allow do
         origins IdentityCors.allowed_origins_static_sites
         resource '/api/country-support', headers: :any, methods: [:get]
