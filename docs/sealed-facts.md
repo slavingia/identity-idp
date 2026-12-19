@@ -33,6 +33,16 @@ X-Login-App-Attestation: v1.<payload>
 
 {"fact":"agi","year":2025,"status":"joint","seals":["<33-byte compressed P-256 point, base64url>", ...]}
 ```
+| `fact` | What the agency's app sealed | `year` | `status` |
+| --- | --- | --- | --- |
+| `agi` | Adjusted gross income, in whole dollars | The tax year | `single` or `joint` |
+| `ssa_earnings` | Earnings on the Social Security record, in whole dollars | The earnings year | `current` |
+| `va_rating` | Combined disability rating, as a percentage | The current year | `current` |
+| `medicare_b` | 1 if enrolled in Medicare Part B | The current year | `current` |
+| `medicaid_ut` | 1 if covered by Utah Medicaid | The current year | `current` |
+
+A status that is not listed for the fact is refused. A yes-or-no fact is a 1, proved to be at least 1, so the same seal and proof serve every fact.
+
 
 ```
 {"tokens":["<compact JWS>", ...],"expires_at":1800144000}
@@ -87,6 +97,6 @@ The key is kept for seals alone, so a seal can never be taken for an ID token. I
 
 - **A review.** The proof a wallet builds on a seal is a Bulletproofs range proof written for a design concept in [slavingia/gsa](https://github.com/slavingia/gsa/blob/main/expo/SEALED.md). Nobody has reviewed it. No NIST standard covers range proofs. This route signs a point on a curve and is indifferent to what is later proved about it, but it should not ship before the whole design has been looked at by people who do this for a living.
 - **Unlinkable signatures.** Login.gov signs each seal and could recognise one if a checker sent it back. Nothing does. Making it impossible needs a blind or anonymous-credential signature.
-- **Other facts.** `SealedFacts::Signer::FACTS` lists `agi` alone, with a tax year and a return type as its only public details.
+- **Any agency's agreement.** `SealedFacts::Signer::FACTS` lists five facts so that one flow can be shown to five agencies: `agi` (IRS), `ssa_earnings` (Social Security), `va_rating` (VA), `medicare_b` (Medicare) and `medicaid_ut` (Utah's Medicaid agency). None of them has been asked, and none has an app that seals anything. A fact is only signed for a service provider whose `sealed_facts_sealers` entry lists it, so with the default `{}` nothing is signed for anyone.
 - **A legal reading.** Whether a seal made by an agency's app from return information, and a signature on it from Login.gov, fit 26 U.S.C. 6103 has not been put to counsel.
 - **The stored key's app on Login.gov's own routes.** `AppAttestation::RequestVerifier` now refuses a stored key from an app that is not one of the apps named for the request. Without named apps it behaves as before and finds a stored key by its id alone.

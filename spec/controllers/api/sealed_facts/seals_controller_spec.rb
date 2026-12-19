@@ -141,6 +141,17 @@ RSpec.describe Api::SealedFacts::SealsController do
       end
     end
 
+    context 'when the app asks for a fact that is real but belongs to another agency' do
+      let(:seal_request) { { fact: 'va_rating', year: 2026, status: 'current', seals: } }
+
+      it 'refuses' do
+        action
+
+        expect(response).to be_forbidden
+        expect(json).to eq(error: 'fact_not_allowed')
+      end
+    end
+
     context 'when the service provider is not listed' do
       let(:sealers) { {} }
 

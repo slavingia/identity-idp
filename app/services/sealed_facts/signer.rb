@@ -14,8 +14,15 @@ module SealedFacts
     ALGORITHM = 'ES256'
     TYPE = 'sealed-fact+jwt'
     CURVE = 'prime256v1'
-    FACTS = %w[agi].freeze
-    STATUSES = %w[single joint].freeze
+    # Each fact and the statuses it may be signed with. Every fact is a whole
+    # number to this class's callers: an amount, a percentage, or 1 for yes.
+    FACTS = {
+      'agi' => %w[single joint],
+      'ssa_earnings' => %w[current],
+      'va_rating' => %w[current],
+      'medicare_b' => %w[current],
+      'medicaid_ut' => %w[current],
+    }.freeze
     SEAL_PATTERN = /\A[A-Za-z0-9_-]{44}\z/
     SEAL_BYTES = 33
     COMPRESSED_PREFIXES = [2, 3].freeze
@@ -33,8 +40,8 @@ module SealedFacts
     end
 
     # @param [String] fact
-    # @param [Integer] year The tax year
-    # @param [String] status The return type, "single" or "joint"
+    # @param [Integer] year The tax or earnings year, or the current year
+    # @param [String] status One of the statuses FACTS lists for the fact
     # @param [Array<String>] seals Compressed P-256 points, base64url without padding
     # @return [Hash] `tokens`, one compact JWS for each seal in the order given, and `expires_at`
     # @raise [InvalidRequest]
@@ -74,11 +81,11 @@ module SealedFacts
     attr_reader :private_key, :issuer, :lifetime_days, :max_seals, :now
 
     def validate(fact:, year:, status:, seals:)
-      raise InvalidRequest, 'fact' if !FACTS.include?(fact)
+      raise InvalidRequest, 'fact' if !fact.is_a?(String) || !FACTS.key?(fact)
       raise InvalidRequest, 'year' if !year.is_a?(Integer) || !year.between?(
         now.utc.year - YEARS_BACK, now.utc.year
       )
-      raise InvalidRequest, 'status' if !STATUSES.include?(status)
+      raise InvalidRequest, 'status' if !FACTS.fetch(fact).include?(status)
       raise InvalidRequest, 'seals' if !seals.is_a?(Array) || seals.empty? || seals.size > max_seals
       raise InvalidRequest, 'seals' if seals.uniq.size != seals.size || !seals.all? { |s| seal?(s) }
     end
