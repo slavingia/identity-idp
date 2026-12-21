@@ -33,6 +33,7 @@ module Users
       )
       analytics.sign_in_page_visit(flash: flash[:alert])
       session[:sign_in_page_visited_at] = Time.zone.now.to_s
+      @passkey_sign_in_challenge = passkey_sign_in_challenge
       super
     end
 
@@ -64,6 +65,14 @@ module Users
     end
 
     private
+
+    # The challenge is kept until it's submitted, so that a sign-in page left open in another tab
+    # continues to work.
+    def passkey_sign_in_challenge
+      return if !FeatureManagement.passkey_sign_in_enabled?
+      session[:passkey_sign_in_challenge] ||=
+        WebAuthn::Credential.options_for_get.challenge.bytes.to_a
+    end
 
     def clear_session_sign_in_failure_count_if_window_expired
       locked_at = session[:max_sign_in_failures_at]

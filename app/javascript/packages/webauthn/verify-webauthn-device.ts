@@ -9,7 +9,28 @@ export interface VerifyCredentialDescriptor {
 interface VerifyOptions {
   userChallenge: string;
 
+  /**
+   * Credentials the user may authenticate with. An empty array allows any discoverable credential
+   * (passkey) for the relying party, which is how a user is identified before they've signed in.
+   */
   credentials: VerifyCredentialDescriptor[];
+
+  /**
+   * Whether the authenticator must verify the user (biometric or device PIN). Defaults to
+   * "discouraged", since a second factor only needs to prove possession.
+   */
+  userVerification?: UserVerificationRequirement;
+
+  /**
+   * Use "conditional" to offer passkeys through the browser's form autofill instead of a modal
+   * dialog.
+   */
+  mediation?: CredentialMediationRequirement;
+
+  /**
+   * Signal to abort a pending request, such as a conditional request superseded by a modal one.
+   */
+  signal?: AbortSignal;
 }
 
 interface VerifyResult {
@@ -33,16 +54,29 @@ const mapVerifyCredential = (
 async function verifyWebauthnDevice({
   userChallenge,
   credentials,
+  userVerification = 'discouraged',
+  mediation,
+  signal,
 }: VerifyOptions): Promise<VerifyResult> {
-  const credential = (await navigator.credentials.get({
+  const options: CredentialRequestOptions = {
     publicKey: {
       challenge: new Uint8Array(JSON.parse(userChallenge)),
       rpId: window.location.hostname,
       allowCredentials: credentials.map(mapVerifyCredential),
-      userVerification: 'discouraged',
+      userVerification,
       timeout: 800000,
     },
-  })) as PublicKeyCredential;
+  };
+
+  if (mediation) {
+    options.mediation = mediation;
+  }
+
+  if (signal) {
+    options.signal = signal;
+  }
+
+  const credential = (await navigator.credentials.get(options)) as PublicKeyCredential;
 
   const response = credential.response as AuthenticatorAssertionResponse;
 

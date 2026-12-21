@@ -95,6 +95,7 @@ account.links.delete_account: Delete
 account.links.regenerate_personal_key: Reset
 account.login.forced_reauthentication_notice_html: '<strong>%{sp_name}</strong> needs you to enter your email and password again.'
 account.login.forgot_password: Forgot password?
+account.login.passkey: Sign in with face or touch unlock
 account.login.piv_cac: Sign in with your government employee ID
 account.login.tab_navigation: Account creation tabs
 account.navigation.add_authentication_apps: Add authentication apps
@@ -912,6 +913,8 @@ errors.messages.wrong_length.one: is the wrong length (should be 1 character)
 errors.messages.wrong_length.other: is the wrong length (should be %{count} characters)
 errors.piv_cac_setup.unique_name: That name is already taken. Please choose a different name.
 errors.registration.terms: Before you can continue, you must give us permission. Please check the box below and then click continue.
+errors.sign_in.passkey.general: We couldn’t sign you in with face or touch unlock. Try again, or sign in with your email address and password.
+errors.sign_in.passkey.not_found: We couldn’t find an account for that passkey. Sign in with your email address and password.
 errors.sign_in.sign_in_failure_limit: You have exceeded the maximum sign in attempts. You must wait %{time_left} before trying again.
 errors.two_factor_auth_setup.must_select_additional_option: Select an additional authentication method.
 errors.two_factor_auth_setup.must_select_option: Select an authentication method.
@@ -1851,6 +1854,7 @@ nds.reset_password.personal_key_info: If you verified your identity, you’ll ne
 nds.reset_password.request_new_link: Enter your email to get a new link.
 nds.reset_password.token_expired_heading: Your reset password link has expired.
 nds.second_mfa_reminder.skip: Skip
+nds.sign_in.passkey: Sign in with a passkey
 nds.sign_in.piv_cac: Log in with government employee ID
 nds.sign_up.create_account_with_sp: Create your %{app_name} account for %{sp}
 nds.socure_errors.in_person_heading: Or, try verifying your ID in person

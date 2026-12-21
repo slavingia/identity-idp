@@ -633,4 +633,29 @@ RSpec.describe 'FeatureManagement' do
       end
     end
   end
+
+  describe '#passkey_sign_in_enabled?' do
+    let(:enabled) { nil }
+
+    before do
+      allow(IdentityConfig.store).to receive(:feature_passkey_sign_in_enabled)
+        .and_return(enabled)
+    end
+
+    context 'when feature_passkey_sign_in_enabled is true' do
+      let(:enabled) { true }
+
+      it 'returns true' do
+        expect(FeatureManagement.passkey_sign_in_enabled?).to be(true)
+      end
+    end
+
+    context 'when feature_passkey_sign_in_enabled is false' do
+      let(:enabled) { false }
+
+      it 'returns false' do
+        expect(FeatureManagement.passkey_sign_in_enabled?).to be(false)
+      end
+    end
+  end
 end

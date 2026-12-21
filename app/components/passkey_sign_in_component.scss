@@ -1,0 +1,9 @@
+lg-passkey-sign-in {
+  display: block;
+}
+
+// The button is revealed by JavaScript once WebAuthn support is confirmed. Button styles set their
+// own `display`, which would otherwise take precedence over the `hidden` attribute.
+.passkey-sign-in__button[hidden] {
+  display: none;
+}

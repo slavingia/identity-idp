@@ -1089,6 +1089,45 @@ RSpec.describe Users::SessionsController, devise: true do
   end
 
   describe '#new' do
+    describe 'passkey sign in challenge' do
+      before do
+        allow(FeatureManagement).to receive(:passkey_sign_in_enabled?)
+          .and_return(passkey_sign_in_enabled)
+      end
+
+      context 'when passkey sign in is enabled' do
+        let(:passkey_sign_in_enabled) { true }
+
+        it 'issues a challenge' do
+          get :new
+
+          challenge = controller.session[:passkey_sign_in_challenge]
+          expect(challenge).to be_present.and all(be_an(Integer))
+          expect(assigns(:passkey_sign_in_challenge)).to eq(challenge)
+        end
+
+        it 'keeps an unused challenge, so that another open sign-in page continues to work' do
+          get :new
+          challenge = controller.session[:passkey_sign_in_challenge]
+
+          get :new
+
+          expect(controller.session[:passkey_sign_in_challenge]).to eq(challenge)
+        end
+      end
+
+      context 'when passkey sign in is disabled' do
+        let(:passkey_sign_in_enabled) { false }
+
+        it 'does not issue a challenge' do
+          get :new
+
+          expect(controller.session[:passkey_sign_in_challenge]).to be_nil
+          expect(assigns(:passkey_sign_in_challenge)).to be_nil
+        end
+      end
+    end
+
     context 'with fully authenticated user' do
       it 'redirects to the profile page' do
         stub_sign_in

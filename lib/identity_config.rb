@@ -215,6 +215,7 @@ module IdentityConfig
     config.add(:event_disavowal_expiration_hours, type: :integer)
     config.add(:facial_match_preferred_on_connected_accounts, type: :boolean)
     config.add(:feature_account_creation_passkey_auto_prompt, type: :boolean)
+    config.add(:feature_passkey_sign_in_enabled, type: :boolean)
     config.add(:feature_webauthn_verification_auto_prompt_enabled, type: :boolean)
     config.add(:feature_idv_force_gpo_verification_enabled, type: :boolean)
     config.add(:feature_idv_hybrid_flow_enabled, type: :boolean)

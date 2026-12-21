@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "sideEffects": [
+    "./passkey-sign-in-element.ts",
     "./webauthn-input-element.ts",
     "./webauthn-verify-button-element.ts"
   ]
