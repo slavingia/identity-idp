@@ -1,0 +1,24 @@
+<%= content_tag(
+      :'lg-passkey-sign-in',
+      **tag_options,
+      data: {
+        **tag_options[:data].to_h,
+        user_challenge: user_challenge.to_json,
+      },
+    ) do %>
+  <%= form_tag(login_passkey_path, method: :post, class: 'passkey-sign-in__form') do %>
+    <%= hidden_field_tag :credential_id, '', id: nil %>
+    <%= hidden_field_tag :authenticator_data, '', id: nil %>
+    <%= hidden_field_tag :signature, '', id: nil %>
+    <%= hidden_field_tag :client_data_json, '', id: nil %>
+    <%= hidden_field_tag :webauthn_error, '', id: nil %>
+    <%= render ButtonComponent.new(
+          type: :button,
+          variant: :secondary,
+          outline: true,
+          hidden: true,
+          **button_options,
+          class: ['passkey-sign-in__button', *button_options[:class]],
+        ).with_content(content) %>
+  <% end %>
+<% end %>

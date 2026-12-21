@@ -238,4 +238,10 @@ class FeatureManagement
   def self.webauthn_verification_auto_prompt?
     IdentityConfig.store.feature_webauthn_verification_auto_prompt_enabled
   end
+
+  # @returns [Boolean] Whether a user can sign in with a passkey (face or touch unlock) directly
+  #   from the sign-in page, without first entering an email address and password.
+  def self.passkey_sign_in_enabled?
+    IdentityConfig.store.feature_passkey_sign_in_enabled
+  end
 end

@@ -7103,6 +7103,8 @@ module AnalyticsEvents
   # @param [String[], nil] webauthn_transports WebAuthn transports recorded when the credential was
   #   registered. Describes credential capability, not the transport used for this ceremony.
   # @param [Hash, nil] authenticator_data_flags WebAuthn authenticator data flags for creds
+  # @param [Boolean, nil] passkey_sign_in Whether the user signed in with a passkey from the
+  #   sign-in page, without an email address and password
   # Multi-Factor Authentication
   def multi_factor_auth(
     success:,
@@ -7133,6 +7135,7 @@ module AnalyticsEvents
     webauthn_verification_auto_prompted: nil,
     webauthn_transports: nil,
     authenticator_data_flags: nil,
+    passkey_sign_in: nil,
     **extra
   )
     track_event(
@@ -7165,6 +7168,7 @@ module AnalyticsEvents
       webauthn_verification_auto_prompted:,
       webauthn_transports:,
       authenticator_data_flags:,
+      passkey_sign_in:,
       **extra,
     )
   end
@@ -8054,6 +8058,48 @@ module AnalyticsEvents
   # Tracks when passkey authentication is initiated
   def passkey_authentication_initiated
     track_event(:passkey_authentication_initiated)
+  end
+
+  # @param [Boolean] success Whether the passkey assertion was valid
+  # @param [Hash] error_details Details for errors that occurred in unsuccessful submission
+  # @param [Boolean] user_locked_out Whether the account is locked from too many failed attempts
+  # @param [Boolean, nil] new_device Whether the user is authenticating from a new device
+  # @param [Boolean] sp_request_url_present Whether the user is signing in to a partner application
+  # @param [Integer, nil] webauthn_configuration_id Database ID of WebAuthn configuration
+  # @param [String, nil] webauthn_aaguid AAGUID value of WebAuthn configuration
+  # @param [String[], nil] webauthn_transports WebAuthn transports recorded when the credential was
+  #   registered. Describes credential capability, not the transport used for this ceremony.
+  # @param [Hash, nil] authenticator_data_flags WebAuthn authenticator data flags for the assertion
+  # @param [String, nil] frontend_error Name of error that occurred in frontend during submission
+  # User submitted a passkey (face or touch unlock) from the sign-in page, in place of an email
+  # address and password
+  def passkey_sign_in_submitted(
+    success:,
+    user_locked_out:,
+    new_device:,
+    sp_request_url_present:,
+    error_details: nil,
+    webauthn_configuration_id: nil,
+    webauthn_aaguid: nil,
+    webauthn_transports: nil,
+    authenticator_data_flags: nil,
+    frontend_error: nil,
+    **extra
+  )
+    track_event(
+      :passkey_sign_in_submitted,
+      success:,
+      error_details:,
+      user_locked_out:,
+      new_device:,
+      sp_request_url_present:,
+      webauthn_configuration_id:,
+      webauthn_aaguid:,
+      webauthn_transports:,
+      authenticator_data_flags:,
+      frontend_error:,
+      **extra,
+    )
   end
 
   # Tracks the health of the DoS Passports API

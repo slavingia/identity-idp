@@ -27,6 +27,52 @@ RSpec.describe 'devise/sessions/new.html.erb' do
     expect(rendered).to have_xpath("//input[@autocorrect='off']")
   end
 
+  describe 'passkey sign in' do
+    context 'without a passkey sign in challenge' do
+      it 'does not render passkey sign in' do
+        render
+
+        expect(rendered).not_to have_css('lg-passkey-sign-in')
+        expect(rendered).not_to have_css('input[autocomplete~="webauthn"]')
+      end
+    end
+
+    context 'with a passkey sign in challenge' do
+      before do
+        assign(:passkey_sign_in_challenge, [1, 2, 3])
+      end
+
+      it 'renders passkey sign in with the challenge' do
+        render
+
+        expect(rendered).to have_css("lg-passkey-sign-in[data-user-challenge='[1,2,3]']")
+        expect(rendered).to have_button(t('account.login.passkey'), visible: :all)
+      end
+
+      it 'offers passkeys through autofill on the email field' do
+        render
+
+        expect(rendered).to have_css('input[autocomplete="username webauthn"]')
+      end
+
+      context 'with the NDS layout' do
+        before do
+          allow(view).to receive(:nds_layout?).and_return(true)
+          allow(view).to receive(:desktop_device?).and_return(true)
+          allow(view).to receive(:current_sp).and_return(nil)
+          allow(view).to receive(:params).and_return(ActionController::Parameters.new({}))
+        end
+
+        it 'renders passkey sign in with the challenge' do
+          render
+
+          expect(rendered).to have_css("lg-passkey-sign-in[data-user-challenge='[1,2,3]']")
+          expect(rendered).to have_css('input[type=email][autocomplete="username webauthn"]')
+        end
+      end
+    end
+  end
+
   it 'has a localized title' do
     expect(view).to receive(:title=).with(t('titles.sign_in'))
 

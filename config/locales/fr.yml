@@ -95,6 +95,7 @@ account.links.delete_account: Supprimer
 account.links.regenerate_personal_key: Réinitialiser
 account.login.forced_reauthentication_notice_html: '<strong>%{sp_name}</strong> nécessite que vous saisissiez à nouveau votre adresse e-mail et votre mot de passe.'
 account.login.forgot_password: Mot de passe oublié ?
+account.login.passkey: Connectez-vous avec le déverrouillage facial ou tactile
 account.login.piv_cac: Connectez-vous avec votre identifiant d’employé.
 account.login.tab_navigation: Onglets de création de compte
 account.navigation.add_authentication_apps: Ajouter des applis d’authentification
@@ -912,6 +913,8 @@ errors.messages.wrong_length.one: n’est pas de la bonne longueur (devrait êtr
 errors.messages.wrong_length.other: n’est pas de la bonne longueur (devrait être de %{count} caractères)
 errors.piv_cac_setup.unique_name: Ce nom est déjà pris. Veuillez choisir un autre nom.
 errors.registration.terms: Avant de pouvoir continuer, vous devez nous donner la permission. Veuillez cocher la case ci-dessous, puis cliquez sur Suite.
+errors.sign_in.passkey.general: Nous n’avons pas pu vous connecter avec le déverrouillage facial ou tactile. Veuillez réessayer ou vous connecter avec votre adresse e-mail et votre mot de passe.
+errors.sign_in.passkey.not_found: Nous n’avons pas trouvé de compte associé à cette clé d’accès. Veuillez vous connecter avec votre adresse e-mail et votre mot de passe.
 errors.sign_in.sign_in_failure_limit: Vous avez dépassé le nombre maximal de tentatives de connexion. Vous devez attendre %{time_left} avant de réessayer.
 errors.two_factor_auth_setup.must_select_additional_option: Sélectionnez une méthode d’authentification supplémentaire.
 errors.two_factor_auth_setup.must_select_option: Sélectionnez une méthode d’authentification.
@@ -1851,6 +1854,7 @@ nds.reset_password.personal_key_info: Si vous avez vérifié votre identité, vo
 nds.reset_password.request_new_link: Saisissez votre adresse e-mail pour recevoir un nouveau lien.
 nds.reset_password.token_expired_heading: Votre lien de réinitialisation de mot de passe a expiré.
 nds.second_mfa_reminder.skip: Ignorer
+nds.sign_in.passkey: Connectez-vous avec une clé d’accès
 nds.sign_in.piv_cac: Connectez-vous avec votre identifiant d’employé fédéral
 nds.sign_up.create_account_with_sp: Créer votre compte %{app_name} pour %{sp}
 nds.socure_errors.in_person_heading: Ou, essayez de confirmer votre identité en personne

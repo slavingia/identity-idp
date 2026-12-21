@@ -95,6 +95,7 @@ account.links.delete_account: 删除
 account.links.regenerate_personal_key: 重设
 account.login.forced_reauthentication_notice_html: '<strong>%{sp_name}</strong> 需要你再次输入你的电邮和密码。'
 account.login.forgot_password: 忘记密码？
+account.login.passkey: 使用人脸或触摸解锁登录
 account.login.piv_cac: 使用你的政府雇员身份证件登录
 account.login.tab_navigation: 账户创建标签页
 account.navigation.add_authentication_apps: 添加身份证实应用程序
@@ -923,6 +924,8 @@ errors.messages.wrong_length.one: 长度不对（应当是 1 个字符）
 errors.messages.wrong_length.other: 长度不对（应当是 %{count} 个字符）
 errors.piv_cac_setup.unique_name: 这个名字已被使用。请选择一个不同的名字。
 errors.registration.terms: 在你能继续之前，你必须授予我们你的同意。请在下面的框打勾然后点击继续。
+errors.sign_in.passkey.general: 我们无法使用人脸或触摸解锁让你登录。请再试一次，或使用你的电邮地址和密码登录。
+errors.sign_in.passkey.not_found: 我们找不到与该通行密钥关联的账户。请使用你的电邮地址和密码登录。
 errors.sign_in.sign_in_failure_limit: 你已超出登录尝试允许最多次数。你必须等待 %{time_left} 才能重试。
 errors.two_factor_auth_setup.must_select_additional_option: 请选择一个额外的身份证实方法。
 errors.two_factor_auth_setup.must_select_option: 选择一个身份证实方法。
@@ -1864,6 +1867,7 @@ nds.reset_password.personal_key_info: 如果您验证过身份，则需要使用
 nds.reset_password.request_new_link: 输入您的电子邮件以获取新链接。
 nds.reset_password.token_expired_heading: 您的重置密码链接已过期。
 nds.second_mfa_reminder.skip: 跳过
+nds.sign_in.passkey: 使用通行密钥登录
 nds.sign_in.piv_cac: 使用政府雇员身份证件登录
 nds.sign_up.create_account_with_sp: 为 %{sp} 设立你的 %{app_name} 账户
 nds.socure_errors.in_person_heading: 或者，尝试亲身去验证身份证件
