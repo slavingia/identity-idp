@@ -1,0 +1,1 @@
+Screenshots for idv-unavailable-return-to-sp (test data only)
