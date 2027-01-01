@@ -56,7 +56,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16.4
+        image: postgres:16.4
         env:
           POSTGRES_DB: identity_idp_test
           POSTGRES_USER: postgres_user
@@ -86,10 +86,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        # Knapsack counts from 0.
+        node: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16.4
+        image: postgres:16.4
         env:
           POSTGRES_DB: identity_idp_test
           POSTGRES_USER: postgres_user
@@ -101,7 +102,7 @@ jobs:
           --health-interval 2s
           --health-retries 30
       redis:
-        image: public.ecr.aws/docker/library/redis:7.0
+        image: redis:7.0
         ports: ['6379:6379']
     env:
       AWS_ACCESS_KEY_ID: test
@@ -182,3 +183,15 @@ jobs:
             rspec_json/rspec.json
             knapsack_rspec_report.json
           retention-days: 31
+
+  # One result for the whole workflow, so that branch protection doesn't have to list every job.
+  ruby:
+    name: all Ruby specs
+    needs: [migrate, specs, coverage]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: '[ "$RESULTS" = "success success success" ]'
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
