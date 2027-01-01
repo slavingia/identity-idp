@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Examples and vendored files, the same list as SECRET_DETECTION_EXCLUDED_PATHS in .gitlab-ci.yml"
+paths = [
+  '''^keys\.example/''',
+  '''^config/artifacts\.example/''',
+  '''^public/acuant/.*/opencv\.min\.js$''',
+]
