@@ -1,0 +1,184 @@
+# Runs the same checks as the `install`, `migrate`, `specs` and `coverage` jobs in .gitlab-ci.yml.
+name: Ruby specs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_WITHOUT: deploy:development:doc:production
+  NPM_CONFIG_AUDIT: 'false'
+  DOCKER_DB_HOST: localhost
+  # These are for the throwaway databases below, not secrets.
+  POSTGRES_DB: identity_idp_test
+  POSTGRES_USER: postgres_user
+  POSTGRES_PASSWORD: postgres_password
+  RAILS_ENV: test
+
+jobs:
+  assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # `npm ci` has already installed everything that assets:precompile would.
+      SKIP_YARN_INSTALL: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          bundler-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: bundle exec rake assets:precompile
+      - run: tar -czf assets.tar.gz tmp/cache/assets public/assets public/packs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assets
+          path: assets.tar.gz
+          compression-level: 0
+          retention-days: 1
+
+  migrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16.4
+        env:
+          POSTGRES_DB: identity_idp_test
+          POSTGRES_USER: postgres_user
+          POSTGRES_PASSWORD: postgres_password
+          POSTGRES_INITDB_ARGS: -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres_user"
+          --health-interval 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          bundler-cache: true
+      - run: bundle exec rake db:migrate:reset --trace
+      - run: git diff db/
+      - run: make lint_database_schema_files
+
+  specs:
+    name: specs ${{ matrix.node }}
+    needs: assets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16.4
+        env:
+          POSTGRES_DB: identity_idp_test
+          POSTGRES_USER: postgres_user
+          POSTGRES_PASSWORD: postgres_password
+          POSTGRES_INITDB_ARGS: -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres_user"
+          --health-interval 2s
+          --health-retries 30
+      redis:
+        image: public.ecr.aws/docker/library/redis:7.0
+        ports: ['6379:6379']
+    env:
+      AWS_ACCESS_KEY_ID: test
+      AWS_REGION: us-west-2
+      AWS_SECRET_ACCESS_KEY: test
+      CAPYBARA_WAIT_TIME_SECONDS: 5
+      CI_JOB_NAME: specs-${{ matrix.node }}
+      CI_NODE_INDEX: ${{ matrix.node }}
+      CI_NODE_TOTAL: ${{ strategy.job-total }}
+      COVERAGE: 'true'
+      RUBYOPT: --enable=frozen-string-literal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          bundler-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assets
+      - run: tar -xzf assets.tar.gz
+      - name: Copy example configuration
+        run: |
+          for file in config/*.localdev.yml; do cp "$file" "${file/.localdev/}"; done
+          cp -a keys.example keys
+          cp -a certs.example certs
+          cp pwned_passwords/pwned_passwords.txt.sample pwned_passwords/pwned_passwords.txt
+          cat > config/application.yml <<'YAML'
+          test:
+            redis_url: 'redis://localhost:6379/0'
+            redis_throttle_url: 'redis://localhost:6379/1'
+            redis_attempts_api_url: 'redis://localhost:6379/2'
+            redis_fraud_ops_url: 'redis://localhost:6379/3'
+          YAML
+      - run: make compile_openapi_spec
+      - run: bundle exec rake db:create db:migrate db:seed
+      - run: bundle exec rake knapsack:rspec["--format progress --format json --out rspec_json/${CI_NODE_INDEX}.json"]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: specs-${{ matrix.node }}
+          path: |
+            coverage/
+            rspec_json/
+          include-hidden-files: true
+          retention-days: 7
+
+  coverage:
+    needs: specs
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GITLAB_CI: 'true' # Also write the report as coverage.xml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          bundler-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: specs-*
+          merge-multiple: true
+      - run: bundle exec spec/simplecov_merger.rb | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: |
+            coverage/coverage/
+            rspec_json/rspec.json
+            knapsack_rspec_report.json
+          retention-days: 31
